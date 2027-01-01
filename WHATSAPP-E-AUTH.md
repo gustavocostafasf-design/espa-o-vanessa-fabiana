@@ -16,8 +16,8 @@ Os perfis existentes continuam vinculados ao Supabase Auth; clientes usam e-mail
 2. Abre a agenda, escolhe o atendimento e toca em **Confirmar e abrir WhatsApp**.
 3. O aplicativo confirma o agendamento no Supabase e abre a conversa da cliente com a mensagem já preenchida (nome, profissional, serviço, data, horário e valor).
 4. A profissional confere o número remetente e toca em **Enviar** no WhatsApp. Se precisar, retorna à agenda e usa **Abrir mensagem no WhatsApp**.
-5. Se Gustavo confirmar pelo painel de gestão, a confirmação ficará disponível no painel da profissional responsável, sem abrir o WhatsApp de Gustavo.
-Não há integração com a API da Meta nem disparo automático de mensagens no fluxo v8. O sistema não consegue verificar se a profissional tocou em Enviar. A confirmação exige autorização da cliente para contato por WhatsApp. Se o navegador bloquear a nova aba, o aplicativo tenta abrir o link na aba atual.
+5. O painel de Gustavo também permite **Confirmar e abrir WhatsApp** ou **Só confirmar**. O WhatsApp abre com a conta conectada no dispositivo; use o aparelho ou sessão da profissional quando quiser enviar do número dela.
+Não há integração com a API da Meta nem disparo automático de mensagens no fluxo v9. O sistema não consegue verificar se a profissional tocou em Enviar. A abertura da mensagem exige autorização da cliente registrada no agendamento ou confirmada pela equipe se a recebeu por outro meio. Se o navegador bloquear o redirecionamento, use o botão Abrir mensagem no WhatsApp na agenda.
 Teste o fluxo com um número próprio e confira o remetente em cada aparelho.
  
 Enquanto o SMTP ainda precisa ser confirmado, a reserva sem conta está disponível como opção. Ela aparece para a equipe, mas não é vinculada a um histórico pessoal autenticado. Após validar o e-mail de cadastro em produção, configure o segredo `VF_REQUIRE_CUSTOMER_ACCOUNT=true` para exigir conta no fluxo v7; desative também o endpoint de reservas legadas v4 ou bloqueie novas inserções sem conta por migração após verificar que nenhum cliente utiliza o fluxo antigo.
