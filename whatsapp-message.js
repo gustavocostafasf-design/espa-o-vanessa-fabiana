@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
-// Generate emoji from code points so they cannot be corrupted when publishing source.
-const OK=String.fromCodePoint(0x2705), STAR=String.fromCodePoint(0x2728), PIN=String.fromCodePoint(0x2139,0xFE0F);
+// Use plain text labels: some iOS WhatsApp link handoffs corrupt emoji.
+const LOCATION_LINK='https://gustavocostafasf-design.github.io/espa-o-vanessa-fabiana/l/';
 const ZONE='America/Sao_Paulo';
 function inline(value){return String(value??'').replace(/[\r\n\t]+/g,' ').trim()}
 function money(value){if(value==null||value==='')return null;const n=Number(value);return Number.isFinite(n)&&n>=0?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):null}
@@ -30,8 +30,8 @@ function compose(a,settings={},referencePrice=null){
  const time=date.toLocaleTimeString('pt-BR',{timeZone:ZONE,hour:'2-digit',minute:'2-digit'});
  const actual=money(a.valor_previsto),reference=money(referencePrice),dur=duration(a),address=inline(settings.endereco),maps=mapLink(settings);
  const lines=[
-  OK+' *AGENDAMENTO CONFIRMADO*','',
-  'Olá, '+inline(a.nome)+'! '+STAR,
+  '*AGENDAMENTO CONFIRMADO*','',
+  'Olá, '+inline(a.nome)+'!',
   'Seu horário no *Espaço Vanessa & Fabiana* está reservado.','',
   '*Serviço:* '+inline(a.servico),
   '*Profissional:* '+inline(a.profissional),
@@ -40,13 +40,13 @@ function compose(a,settings={},referencePrice=null){
   ...(dur?['*Duração estimada:* '+dur]:[]),
   actual?'*Valor previsto:* '+actual:reference?'*Valor de referência:* '+reference+' (a confirmar)':'*Valor:* a confirmar com a profissional.',
   '',
-  PIN+' *Local do atendimento*',
+  '*Local do atendimento*',
   address||'Espaço Vanessa & Fabiana — solicite o endereço por esta conversa.',
-  ...(maps?['*Como chegar:* '+maps]:[]),
+  ...(maps?['*Como chegar:* '+LOCATION_LINK]:[]),
   '',
   'Se precisar cancelar ou reagendar, avise por esta conversa com antecedência.',
   '',
-  'Esperamos você! '+STAR
+  'Esperamos você!'
  ];
  return lines.join('\n');
 }
