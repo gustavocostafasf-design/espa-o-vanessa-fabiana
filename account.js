@@ -4,7 +4,7 @@ const BASE='https://oposzcwhxiuglavwaqza.supabase.co',KEY='sb_publishable_77dt2m
 const $=id=>document.getElementById(id),dlg=$('account-dialog'),body=$('account-body');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=o=>new URLSearchParams(o).toString(),digits=s=>String(s??'').replace(/\D/g,'');
-const root=()=>new URL('./',location.href).href;
+const root=()=> 'https://gustavocostafasf-design.github.io/espa-o-vanessa-fabiana/';
 const money=v=>v==null?'Valor a consultar':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const status=s=>({pendente:'Aguardando confirmação',confirmado:'Confirmado',cancelado:'Cancelado',concluido:'Concluído'}[s]||s);
 const fmt=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
@@ -39,12 +39,12 @@ async function identify({redirectStaff=true}={}){
  if(!profile){const m=user.user_metadata||{},nome=String(m.full_name||'').trim(),telefone=digits(m.phone);if(nome.length>=3&&nome.length<=90&&/^\d{10,13}$/.test(telefone)){try{await saveProfile({nome,telefone})}catch{profile=await fetchProfile()}}}
  header();return profile?'customer':'incomplete';
 }
-function draw(which='login',message=''){
+function draw(which='login',message='',emailValue=''){
  mode=which;
- const titles={login:'Entrar na minha conta',signup:'Criar minha conta',forgot:'Recuperar senha',reset:'Nova senha',profile:'Completar cadastro',history:'Minha conta'};
+ const titles={login:'Entrar na minha conta',signup:'Criar minha conta',forgot:'Recuperar senha',resend:'Reenviar confirmação',reset:'Nova senha',profile:'Completar cadastro',history:'Minha conta'};
  $('account-title').textContent=titles[which]||'Minha conta';
- if(which==='login'||which==='signup'||which==='forgot'){
- body.innerHTML='<form id="account-form">'+(which==='signup'?formProfile():'')+'<label class="field">E-mail<input id="acct-email" type="email" required autocomplete="username"></label>'+(which==='forgot'?'':'<label class="field">Senha<input id="acct-password" type="password" required '+(which==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')+'></label>')+(which==='signup'?'<p class="account-note">Use pelo menos 10 caracteres. Você receberá um e-mail para confirmar o cadastro.</p>':'')+'<p id="account-msg" role="status"></p><button class="primary account-full" type="submit">'+(which==='signup'?'Criar conta':which==='forgot'?'Enviar link de recuperação':'Entrar')+'</button></form><div class="account-links">'+(which==='login'?'<button class="secondary" data-account="signup">Criar conta</button><button class="secondary" data-account="forgot">Esqueci minha senha</button>':'<button class="secondary" data-account="login">Voltar ao login</button>')+'</div>';
+ if(['login','signup','forgot','resend'].includes(which)){
+ body.innerHTML='<form id="account-form">'+(which==='signup'?formProfile():'')+'<label class="field">E-mail<input id="acct-email" type="email" required autocomplete="username" value="'+esc(emailValue)+'"></label>'+(['forgot','resend'].includes(which)?'':'<label class="field">Senha<input id="acct-password" type="password" required '+(which==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')+'></label>')+(which==='signup'?'<p class="account-note">Use pelo menos 10 caracteres. Você receberá um e-mail para confirmar o cadastro.</p>':'')+'<p id="account-msg" role="status"></p><button class="primary account-full" type="submit">'+(which==='signup'?'Criar conta':which==='forgot'?'Enviar link de recuperação':which==='resend'?'Reenviar e-mail de confirmação':'Entrar')+'</button></form><div class="account-links">'+(which==='login'?'<button class="secondary" data-account="signup">Criar conta</button><button class="secondary" data-account="forgot">Esqueci minha senha</button><button class="secondary" data-account="resend">Reenviar confirmação</button>':'<button class="secondary" data-account="login">Voltar ao login</button>')+'</div>';
  }else if(which==='reset'){body.innerHTML='<form id="account-form"><label class="field">Nova senha<input id="acct-password" type="password" required minlength="10" autocomplete="new-password"></label><p id="account-msg" role="status"></p><button class="primary account-full">Salvar senha</button></form>'}
  else if(which==='profile'){const m=user?.user_metadata||{};body.innerHTML='<form id="account-form">'+formProfile(m.full_name||'',m.phone||'')+'<p id="account-msg" role="status"></p><button class="primary account-full">Salvar cadastro</button></form><button class="secondary account-full" data-account="logout">Sair</button>'}
  else if(which==='history'){
@@ -56,6 +56,7 @@ function draw(which='login',message=''){
 async function submit(e){
  e.preventDefault();if(busy)return;busy=true;const btn=e.target.querySelector('[type=submit]')||e.target.querySelector('button');btn.disabled=true;notice('Aguarde…');
  try{
+  if(mode==='resend'){const email=$('acct-email').value.trim();await request('/auth/v1/resend?'+q({redirect_to:root()}),{method:'POST',body:JSON.stringify({type:'signup',email})},false);draw('login','Se houver cadastro pendente, confira a caixa de entrada e o spam.',email);return}
   if(mode==='forgot'){await request('/auth/v1/recover?'+q({redirect_to:root()}),{method:'POST',body:JSON.stringify({email:$('acct-email').value.trim()})},false);draw('login','Se a conta estiver cadastrada, confira seu e-mail.');return}
   if(mode==='reset'){await request('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:$('acct-password').value})});const result=await identify();if(result!=='staff')draw(result==='customer'?'history':'profile','Senha atualizada.');return}
   if(mode==='profile'||mode==='history'){await saveProfile(fields());draw('history','Cadastro atualizado.');return}
@@ -63,7 +64,7 @@ async function submit(e){
   if(mode==='signup'){
    const v=fields();
    const data=await request('/auth/v1/signup?'+q({redirect_to:root()}),{method:'POST',body:JSON.stringify({email,password,data:{full_name:v.nome,phone:v.telefone}})},false);
-   if(!data?.access_token){draw('login','Enviamos a confirmação para o e-mail informado. Confirme o cadastro e depois entre com sua senha.');return}put(data);
+   if(!data?.access_token){draw('login','Enviamos a confirmação para o e-mail informado. Confirme o cadastro e depois entre com sua senha.',email);return}put(data);
   }else{
    const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},false);put(data);
   }
@@ -77,13 +78,13 @@ async function loadHistory(){
 }
 $('account-open').onclick=async()=>{await ready;if(staff){location.assign('./agenda.html');return}draw(profile?'history':user?'profile':'login');open()};
 $('account-close').onclick=()=>dlg.close();
-body.onclick=async e=>{const b=e.target.closest('[data-account]');if(!b)return;const a=b.dataset.account;if(a==='logout'){try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);user=null;staff=null;profile=null;header();draw('login');return}if(a==='book'){dlg.close();document.querySelector('[data-start]')?.click();return}draw(a)};
+body.onclick=async e=>{const b=e.target.closest('[data-account]');if(!b)return;const a=b.dataset.account;if(a==='logout'){try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);user=null;staff=null;profile=null;header();draw('login');return}if(a==='book'){dlg.close();document.querySelector('[data-start]')?.click();return}draw(a,'',$('acct-email')?.value||'')};
 const ready=(async()=>{
  try{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('token_hash')&&['recovery','signup','email'].includes(hash.get('type'))){const data=await request('/auth/v1/verify',{method:'POST',body:JSON.stringify({token_hash:hash.get('token_hash'),type:hash.get('type')})},false);put(data);history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
  else if(hash.get('access_token')){put({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at')||Date.now()/1000+3600)});history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
  else put(saved());
- if(hash.get('error_description')){draw('login','O link expirou ou não é válido. Entre ou solicite outro.');open()}
- if(session){const preview=new URLSearchParams(location.search).has('catalogo');const result=await identify({redirectStaff:!preview});if(result==='incomplete'){draw('profile');open()}else if(result==='customer'&&hash.get('access_token')){draw('history');open()}}
+ if(hash.get('error_description')){history.replaceState(null,'',location.pathname+location.search);draw('login','O link expirou ou não é válido. Entre ou toque em Reenviar confirmação.');open()}
+ if(session){const preview=new URLSearchParams(location.search).has('catalogo');const result=await identify({redirectStaff:!preview});if(result==='incomplete'){draw('profile');open()}else if(result==='customer'&&(hash.get('access_token')||hash.get('token_hash'))){draw('history');open()}}
  }catch(e){put(null);user=null;profile=null;staff=null;header();if(location.hash){history.replaceState(null,'',location.pathname+location.search);draw('login','Não foi possível validar o link. Entre novamente.');open()}}
 })();
 window.VFAccount={ready,get profile(){return profile},get token(){return session?.access_token||null},async access(){await ready;if(profile){if(session?.expires_at<Date.now()/1000+60)try{await request('/auth/v1/user')}catch{put(null);profile=null;user=null;header()}if(profile)return true}if(staff){draw('login','Entre com uma conta de cliente para agendar.');try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);staff=null;user=null;header()}draw(user?'profile':'login');open();return false}};
