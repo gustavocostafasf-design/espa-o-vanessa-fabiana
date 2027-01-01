@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
-// Use plain text labels: some iOS WhatsApp link handoffs corrupt emoji.
+// Build real Unicode emoji and bypass the wa.me redirect, which corrupts them.
+const OK=String.fromCodePoint(0x2705), PIN=String.fromCodePoint(0x1F4CD), NAILS=String.fromCodePoint(0x1F485);
 const LOCATION_LINK='https://gustavocostafasf-design.github.io/espa-o-vanessa-fabiana/l/';
 const ZONE='America/Sao_Paulo';
 function inline(value){return String(value??'').replace(/[\r\n\t]+/g,' ').trim()}
@@ -30,8 +31,8 @@ function compose(a,settings={},referencePrice=null){
  const time=date.toLocaleTimeString('pt-BR',{timeZone:ZONE,hour:'2-digit',minute:'2-digit'});
  const actual=money(a.valor_previsto),reference=money(referencePrice),dur=duration(a),address=inline(settings.endereco),maps=mapLink(settings);
  const lines=[
-  '*AGENDAMENTO CONFIRMADO*','',
-  'Olá, '+inline(a.nome)+'!',
+  OK+' *AGENDAMENTO CONFIRMADO*','',
+  'Olá, '+inline(a.nome)+'! '+NAILS,
   'Seu horário no *Espaço Vanessa & Fabiana* está reservado.','',
   '*Serviço:* '+inline(a.servico),
   '*Profissional:* '+inline(a.profissional),
@@ -40,7 +41,7 @@ function compose(a,settings={},referencePrice=null){
   ...(dur?['*Duração estimada:* '+dur]:[]),
   actual?'*Valor previsto:* '+actual:reference?'*Valor de referência:* '+reference+' (a confirmar)':'*Valor:* a confirmar com a profissional.',
   '',
-  '*Local do atendimento*',
+  PIN+' *Local do atendimento*',
   address||'Espaço Vanessa & Fabiana — solicite o endereço por esta conversa.',
   ...(maps?['*Como chegar:* '+LOCATION_LINK]:[]),
   '',
@@ -51,7 +52,7 @@ function compose(a,settings={},referencePrice=null){
  return lines.join('\n');
 }
 function link(a,settings={},referencePrice=null){
- const to=phone(a.telefone);return to?'https://wa.me/'+to+'?text='+encodeURIComponent(compose(a,settings,referencePrice)):'';
+ const to=phone(a.telefone);return to?'https://api.whatsapp.com/send?phone='+to+'&text='+encodeURIComponent(compose(a,settings,referencePrice)):'';
 }
 root.VFWhatsApp={compose,link,mapIsValid,mapLink,phone};
 })(globalThis);
