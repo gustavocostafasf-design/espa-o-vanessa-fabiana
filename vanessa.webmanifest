@@ -1,0 +1,32 @@
+{
+  "id": "./vanessa.html",
+  "name": "Espaço VF — Vanessa",
+  "short_name": "VF Vanessa",
+  "description": "Área exclusiva de Vanessa.",
+  "lang": "pt-BR",
+  "start_url": "./vanessa.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf7f3",
+  "theme_color": "#fbf7f3",
+  "icons": [
+    {
+      "src": "assets/icons/vf-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/vf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/vf-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
