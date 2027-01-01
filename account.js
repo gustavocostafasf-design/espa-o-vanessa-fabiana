@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BASE='https://oposzcwhxiuglavwaqza.supabase.co',KEY='sb_publishable_77dt2mdt430ZqjTfoACJQA_NT9S9v01',STORE='vf-session-v4';
+const BASE='https://oposzcwhxiuglavwaqza.supabase.co',KEY='sb_publishable_77dt2mdt430ZqjTfoACJQA_NT9S9v01';
 const $=id=>document.getElementById(id),dlg=$('account-dialog'),body=$('account-body');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=o=>new URLSearchParams(o).toString(),digits=s=>String(s??'').replace(/\D/g,'');
@@ -8,15 +8,12 @@ const root=()=> 'https://gustavocostafasf-design.github.io/espa-o-vanessa-fabian
 const money=v=>v==null?'Valor a consultar':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const status=s=>({pendente:'Aguardando confirmação',confirmado:'Confirmado',cancelado:'Cancelado',concluido:'Concluído'}[s]||s);
 const fmt=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
-let session=null,user=null,profile=null,staff=null,refreshing=null,mode='login',busy=false,historyRun=0;
-const put=s=>{session=s;try{if(s)sessionStorage.setItem(STORE,JSON.stringify(s));else sessionStorage.removeItem(STORE)}catch{}};
-function saved(){try{return JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{return null}}
+let session=null,user=null,profile=null,staff=null,mode='login',busy=false,historyRun=0;
+const put=(s,keep)=>{session=window.VFSession.write(s,keep);return session};
+const saved=()=>window.VFSession.read();
 function errorText(j){const msg=j?.msg||j?.message||j?.error_description||j?.error||'Não foi possível completar a operação.';if(/invalid login credentials/i.test(msg))return 'E-mail ou senha incorretos.';if(/email not confirmed/i.test(msg))return 'Confirme seu e-mail antes de entrar.';if(/rate limit/i.test(msg))return 'Limite de tentativas atingido. Tente novamente mais tarde.';return msg}
 async function request(path,opts={},auth=true){
- if(auth&&session?.expires_at&&session.expires_at<Date.now()/1000+60&&session.refresh_token){
-  if(!refreshing)refreshing=request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:session.refresh_token})},false).then(put).finally(()=>refreshing=null);
-  await refreshing;
- }
+ if(auth&&session)session=await window.VFSession.fresh(session,token=>request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:token})},false));
  const headers={apikey:KEY,'Content-Type':'application/json',...opts.headers};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;
  const r=await fetch(BASE+path,{...opts,headers});let j;try{j=await r.json()}catch{j=null}if(!r.ok){const e=Error(errorText(j));e.status=r.status;throw e}return j;
 }
@@ -34,7 +31,7 @@ async function identify({redirectStaff=true}={}){
  user=await request('/auth/v1/user');
  const roles=await request('/rest/v1/espaco_admins?'+q({select:'perfil',user_id:'eq.'+user.id}));
  staff=roles[0]?.perfil||null;
- if(staff){header();if(redirectStaff){location.assign('./agenda.html?v=9.1');return 'staff'}return 'staff'}
+ if(staff){header();if(redirectStaff){location.assign('./agenda.html?v=10.0');return 'staff'}return 'staff'}
  profile=await fetchProfile();
  if(!profile){const m=user.user_metadata||{},nome=String(m.full_name||'').trim(),telefone=digits(m.phone);if(nome.length>=3&&nome.length<=90&&/^\d{10,13}$/.test(telefone)){try{await saveProfile({nome,telefone})}catch{profile=await fetchProfile()}}}
  header();return profile?'customer':'incomplete';
@@ -44,13 +41,19 @@ function draw(which='login',message='',emailValue=''){
  const titles={login:'Entrar na minha conta',signup:'Criar minha conta',forgot:'Recuperar senha',resend:'Reenviar confirmação',reset:'Nova senha',profile:'Completar cadastro',history:'Minha conta'};
  $('account-title').textContent=titles[which]||'Minha conta';
  if(['login','signup','forgot','resend'].includes(which)){
- body.innerHTML='<form id="account-form">'+(which==='signup'?formProfile():'')+'<label class="field">E-mail<input id="acct-email" type="email" required autocomplete="username" value="'+esc(emailValue)+'"></label>'+(['forgot','resend'].includes(which)?'':'<label class="field">Senha<input id="acct-password" type="password" required '+(which==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')+'></label>')+(which==='signup'?'<p class="account-note">Use pelo menos 10 caracteres. Você receberá um e-mail para confirmar o cadastro.</p>':'')+'<p id="account-msg" role="status"></p><button class="primary account-full" type="submit">'+(which==='signup'?'Criar conta':which==='forgot'?'Enviar link de recuperação':which==='resend'?'Reenviar e-mail de confirmação':'Entrar')+'</button></form><div class="account-links">'+(which==='login'?'<button class="secondary" data-account="signup">Criar conta</button><button class="secondary" data-account="forgot">Esqueci minha senha</button><button class="secondary" data-account="resend">Reenviar confirmação</button>':'<button class="secondary" data-account="login">Voltar ao login</button>')+'</div>';
+ body.innerHTML='<form id="account-form">'+(which==='signup'?formProfile():'')+'<label class="field">E-mail<input id="acct-email" type="email" required autocomplete="username" value="'+esc(emailValue)+'"></label>'+(['forgot','resend'].includes(which)?'':'<label class="field">Senha<input id="acct-password" type="password" required '+(which==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')+'></label>')+(which==='signup'?'<p class="account-note">Use pelo menos 10 caracteres. Você receberá um e-mail para confirmar o cadastro.</p>':'')+(which==='login'?'<label class="remember-login"><input id="acct-remember" type="checkbox"><span>Lembrar login neste aparelho</span></label>':'')+'<p id="account-msg" role="status"></p><button class="primary account-full" type="submit">'+(which==='signup'?'Criar conta':which==='forgot'?'Enviar link de recuperação':which==='resend'?'Reenviar e-mail de confirmação':'Entrar')+'</button></form><div class="account-links">'+(which==='login'?'<button class="secondary" data-account="signup">Criar conta</button><button class="secondary" data-account="forgot">Esqueci minha senha</button><button class="secondary" data-account="resend">Reenviar confirmação</button>':'<button class="secondary" data-account="login">Voltar ao login</button>')+'</div>';
  }else if(which==='reset'){body.innerHTML='<form id="account-form"><label class="field">Nova senha<input id="acct-password" type="password" required minlength="10" autocomplete="new-password"></label><p id="account-msg" role="status"></p><button class="primary account-full">Salvar senha</button></form>'}
  else if(which==='profile'){const m=user?.user_metadata||{};body.innerHTML='<form id="account-form">'+formProfile(m.full_name||'',m.phone||'')+'<p id="account-msg" role="status"></p><button class="primary account-full">Salvar cadastro</button></form><button class="secondary account-full" data-account="logout">Sair</button>'}
  else if(which==='history'){
- body.innerHTML='<div class="account-summary"><b>'+esc(profile.nome)+'</b><p>'+esc(user.email)+'</p><p>WhatsApp: '+esc(profile.telefone)+'</p></div><div class="account-links"><button class="primary" data-account="book">Novo agendamento</button><button class="secondary" data-account="logout">Sair</button></div><h3 class="account-heading">Meus agendamentos</h3><div id="my-history" aria-live="polite"><p class="loading">Carregando…</p></div><details class="account-edit"><summary>Editar meus dados</summary><form id="account-form">'+formProfile(profile.nome,profile.telefone)+'<p id="account-msg" role="status"></p><button class="primary account-full">Salvar dados</button></form></details>';loadHistory();
+ body.innerHTML='<div class="account-summary"><b>'+esc(profile.nome)+'</b><p>'+esc(user.email)+'</p><p>WhatsApp: '+esc(profile.telefone)+'</p></div><div class="account-links"><button class="primary" data-account="book">Novo agendamento</button><button class="secondary" data-account="logout">Sair</button></div><label class="remember-login"><input id="acct-keep" type="checkbox" '+(window.VFSession.remembered?'checked':'')+'><span>Lembrar login neste aparelho</span></label><p id="acct-keep-msg" class="muted" role="status"></p><h3 class="account-heading">Meus agendamentos</h3><div id="my-history" aria-live="polite"><p class="loading">Carregando…</p></div><details class="account-edit"><summary>Editar meus dados</summary><form id="account-form">'+formProfile(profile.nome,profile.telefone)+'<p id="account-msg" role="status"></p><button class="primary account-full">Salvar dados</button></form></details>';loadHistory();
  }
  if($('account-form'))$('account-form').onsubmit=submit;
+ if($('acct-keep'))$('acct-keep').onchange=async e=>{
+  const input=e.currentTarget;input.disabled=true;
+  try{await request('/auth/v1/user');put(session,input.checked);input.checked=window.VFSession.remembered;$('acct-keep-msg').textContent=input.checked?'Login lembrado neste aparelho.':'Login não será lembrado ao fechar o aplicativo.'}
+  catch(err){input.checked=window.VFSession.remembered;$('acct-keep-msg').textContent=err.message}finally{input.disabled=false}
+ };
+
  if(message)notice(message);
 }
 async function submit(e){
@@ -64,9 +67,9 @@ async function submit(e){
   if(mode==='signup'){
    const v=fields();
    const data=await request('/auth/v1/signup?'+q({redirect_to:root()}),{method:'POST',body:JSON.stringify({email,password,data:{full_name:v.nome,phone:v.telefone}})},false);
-   if(!data?.access_token){draw('login','Enviamos a confirmação para o e-mail informado. Confirme o cadastro e depois entre com sua senha.',email);return}put(data);
+   if(!data?.access_token){draw('login','Enviamos a confirmação para o e-mail informado. Confirme o cadastro e depois entre com sua senha.',email);return}put(data,false);
   }else{
-   const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},false);put(data);
+   const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},false);put(data,!!$('acct-remember')?.checked);
   }
   const result=await identify();if(result==='staff')return;draw(result==='customer'?'history':'profile');if(result==='customer'&&document.getElementById('booking')?.open){dlg.close();window.dispatchEvent(new Event('vf-account-ready'))}
  }catch(err){notice(err.message)}finally{busy=false;btn.disabled=false}
@@ -76,12 +79,12 @@ async function loadHistory(){
  if(run!==historyRun||!$('my-history'))return;$('my-history').innerHTML=all.length?all.map(r=>'<article class="my-booking"><div><b>'+esc(r.servico)+'</b><p>'+esc(r.profissional)+' · '+esc(fmt(r.inicio))+'</p><p>'+esc(money(r.valor_previsto))+'</p></div><span class="booking-status '+esc(r.status)+'">'+esc(status(r.status))+'</span></article>').join(''):'<p class="loading">Você ainda não tem agendamentos.</p>';
  }catch(e){if(run===historyRun&&$('my-history'))$('my-history').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
 }
-$('account-open').onclick=async()=>{await ready;if(staff){location.assign('./agenda.html?v=9.1');return}draw(profile?'history':user?'profile':'login');open()};
+$('account-open').onclick=async()=>{await ready;if(staff){location.assign('./agenda.html?v=10.0');return}draw(profile?'history':user?'profile':'login');open()};
 $('account-close').onclick=()=>dlg.close();
 body.onclick=async e=>{const b=e.target.closest('[data-account]');if(!b)return;const a=b.dataset.account;if(a==='logout'){try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);user=null;staff=null;profile=null;header();draw('login');return}if(a==='book'){dlg.close();document.querySelector('[data-start]')?.click();return}draw(a,'',$('acct-email')?.value||'')};
 const ready=(async()=>{
- try{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('token_hash')&&['recovery','signup','email'].includes(hash.get('type'))){const data=await request('/auth/v1/verify',{method:'POST',body:JSON.stringify({token_hash:hash.get('token_hash'),type:hash.get('type')})},false);put(data);history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
- else if(hash.get('access_token')){put({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at')||Date.now()/1000+3600)});history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
+ try{const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('token_hash')&&['recovery','signup','email'].includes(hash.get('type'))){const data=await request('/auth/v1/verify',{method:'POST',body:JSON.stringify({token_hash:hash.get('token_hash'),type:hash.get('type')})},false);put(data,false);history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
+ else if(hash.get('access_token')){put({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at')||Date.now()/1000+3600)},false);history.replaceState(null,'',location.pathname+location.search);if(hash.get('type')==='recovery'){draw('reset');open();return}}
  else put(saved());
  if(hash.get('error_description')){history.replaceState(null,'',location.pathname+location.search);draw('login','O link expirou ou não é válido. Entre ou toque em Reenviar confirmação.');open()}
  if(session){const preview=new URLSearchParams(location.search).has('catalogo');const result=await identify({redirectStaff:!preview});if(result==='incomplete'){draw('profile');open()}else if(result==='customer'&&(hash.get('access_token')||hash.get('token_hash'))){draw('history');open()}}
