@@ -62,6 +62,7 @@ function renderSlots(err=''){
  $('#slot-message').innerHTML=slotMessage?'<p class="notice">'+esc(slotMessage)+'</p>':'';
  $('#slot-refresh').disabled=loadingSlots||refreshing;
  slotConfirm.disabled=loadingSlots||!schedule.some(x=>x.time===time&&x.status==='available');
+ slotConfirm.textContent=slotConfirm.disabled?'Selecione um horário':'Continuar às '+time+' →';
  const el=$('#slots');
  if(err){el.innerHTML='<p class="notice">'+esc(err)+'</p><button type="button" class="secondary" id="retry-slots">Tentar novamente</button>';slotConfirm.disabled=true;return}
  if(loadingSlots){el.innerHTML='<p class="loading">Consultando agenda…</p>';return}
@@ -73,7 +74,7 @@ function renderSlots(err=''){
 }
 async function chooseDate(d,{keepNotice=false}={}){
  if(!inRange(d)||!isOpen(d))return;date=d;month=d.slice(0,7);time='';schedule=[];loadingSlots=true;refreshing=false;if(!keepNotice)slotMessage='';
- const token=++loadToken;drawMonth();if(!slotsModal.open)slotsModal.showModal();$('#slot-body').scrollTop=0;renderSlots();
+ const token=++loadToken;drawMonth();renderSlots();if(!slotsModal.open)slotsModal.showModal();$('#slot-title').focus({preventScroll:true});$('#slot-body').scrollTop=0;
  try{const result=await api('availability',{service_id:service.id,date});if(token!==loadToken||!slotsModal.open)return;schedule=result.schedule;loadingSlots=false;renderSlots()}
  catch(e){if(token!==loadToken||!slotsModal.open)return;loadingSlots=false;renderSlots(e.message)}
 }
