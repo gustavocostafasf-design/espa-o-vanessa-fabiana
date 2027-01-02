@@ -110,3 +110,9 @@ dialog::backdrop,#slot-popup::backdrop,.complete-dialog::backdrop{background:rgb
  #vf-picker .slot-grid,#slot-popup .slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .vf-large-text #booking .choice .vf-service-price,.vf-large-text .vf-service-price{font-size:15px}
+
+/* Independent team portal, unmistakable from client navigation. */
+.team-portal-label{flex:none;font-size:10px;letter-spacing:.13em;color:var(--rose);background:var(--soft);padding:7px 10px;border:1px solid var(--line);border-radius:99px;font-weight:750}
+.staff-app .top .brand{min-width:0;max-width:100%}
+.staff-app .top .brand span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:340px){.team-portal-label{padding:5px 7px;font-size:9px}}
