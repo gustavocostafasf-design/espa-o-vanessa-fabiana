@@ -2,11 +2,9 @@
 'use strict';
 const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
 if(document.body.classList.contains('client-app')){
- let lastScreen='home';const dialog=q('#account-dialog');
+ 
  function openScreen(name,resetSearch=true){
-  if(name==='account'){q('#account-open').click();return}
   const next=q('[data-screen="'+name+'"]');if(!next)return;
-  lastScreen=name;
   qa('[data-screen]').forEach(el=>el.hidden=el!==next);
   qa('.app-nav [data-screen-link]').forEach(b=>{const on=b.dataset.screenLink===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(name==='services'&&resetSearch){q('#catalog-search').value='';applySearch()}
@@ -27,9 +25,6 @@ if(document.body.classList.contains('client-app')){
  });
  q('#catalog-search').addEventListener('input',applySearch);
  new MutationObserver(applySearch).observe(q('#catalog'),{childList:true});
- if(dialog)new MutationObserver(()=>{qa('.app-nav [data-screen-link]').forEach(b=>{const active=dialog.open?b.dataset.screenLink==='account':b.dataset.screenLink===lastScreen;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}).observe(dialog,{attributes:true,attributeFilter:['open']});
- function updateGreeting(){const p=window.VFAccount?.profile;if(p?.nome)q('#app-welcome').textContent='Olá, '+p.nome.trim().split(/\s+/)[0]+'!';else q('#app-welcome').textContent='Olá, seja bem-vinda!'}
- window.addEventListener('load',()=>{window.VFAccount?.ready.then(updateGreeting);new MutationObserver(updateGreeting).observe(q('#account-open'),{childList:true,subtree:true})});
  const install=q('#install-app'),help=q('#install-help');const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  let canInstall=false;
  window.addEventListener('beforeinstallprompt',()=>{canInstall=true});
