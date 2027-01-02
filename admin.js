@@ -45,12 +45,15 @@ function drawCalendar(){
  const first=calendarDate(calendarMonth+'-01'),last=new Date(first);last.setUTCMonth(last.getUTCMonth()+1);last.setUTCDate(0);
  $('calendar-month').textContent=monthLabel.format(first);
  $('selected-day-title').textContent=fullDayLabel.format(calendarDate(selected));
+ const selectedHoliday=window.VFHolidays?.name(selected)||'',note=$('calendar-holiday');
+ if(note){note.hidden=!selectedHoliday;note.innerHTML=selectedHoliday?'<i class="vf-holiday-dot" aria-hidden="true"></i><span>'+esc(selectedHoliday)+'</span>':''}
  const now=today(),focus=document.activeElement?.dataset?.calendarDay;
  let cells=Array.from({length:first.getUTCDay()},()=>'<span class="calendar-empty" aria-hidden="true"></span>');
  for(let day=1;day<=last.getUTCDate();day++){
   const date=calendarMonth+'-'+String(day).padStart(2,'0'),weekday=(first.getUTCDay()+day-1)%7,count=calendarCounts.get(date)||0;
-  const label=fullDayLabel.format(calendarDate(date))+(count?', '+count+' agendamento(s)':'');
-  cells.push('<button type="button" class="calendar-day'+(date===selected?' selected':'')+(date===now?' is-today':'')+([0,1].includes(weekday)?' is-closed':'')+'" data-calendar-day="'+date+'" aria-label="'+esc(label)+'" aria-pressed="'+(date===selected)+'"'+(date===now?' aria-current="date"':'')+'><span>'+day+'</span><span class="calendar-marker">'+(count?count:'')+'</span></button>');
+  const holiday=window.VFHolidays?.name(date)||'';
+  const label=fullDayLabel.format(calendarDate(date))+(holiday?', '+holiday:'')+(count?', '+count+' agendamento(s)':'');
+  cells.push('<button type="button" class="calendar-day'+(date===selected?' selected':'')+(date===now?' is-today':'')+([0,1].includes(weekday)?' is-closed':'')+(holiday?' is-holiday':'')+'" data-calendar-day="'+date+'" aria-label="'+esc(label)+'" aria-pressed="'+(date===selected)+'"'+(date===now?' aria-current="date"':'')+(holiday?' title="'+esc(holiday)+'"':'')+'><span>'+day+'</span><span class="calendar-marker">'+(count?count:'')+'</span>'+(holiday?'<span class="vf-holiday-dot" aria-hidden="true"></span>':'')+'</button>');
  }
  $('calendar-days').innerHTML=cells.join('');
  if(focus)$('calendar-days').querySelector('[data-calendar-day="'+focus+'"]')?.focus({preventScroll:true});

@@ -1,0 +1,13 @@
+/* Feriados são marcadores informativos, independentes dos horários disponíveis. */
+.vf-holiday-legend{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;color:var(--muted);line-height:1.35}
+.vf-holiday-dot{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:#b24d48}
+.date-nav button.is-holiday,.staff-app .calendar-day.is-holiday{position:relative}
+.date-nav button.is-holiday:not(.selected),.staff-app .calendar-day.is-holiday:not(.selected){border-color:#cd9389}
+.date-nav button.is-holiday .vf-holiday-dot,.staff-app .calendar-day.is-holiday .vf-holiday-dot{position:absolute;right:5px;top:5px}
+.date-nav button.is-holiday.selected .vf-holiday-dot,.staff-app .calendar-day.is-holiday.selected .vf-holiday-dot{background:#fff}
+.date-nav button.is-holiday:disabled{opacity:.7}
+.vf-holiday-note{display:flex;align-items:flex-start;gap:8px;background:#f9e9e5;border:1px solid #ead0c8;border-radius:12px;padding:9px 12px;color:#803c39;font-size:12px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;margin:8px 0}
+.vf-holiday-note .vf-holiday-dot{margin-top:5px}
+.vf-holiday-note[hidden]{display:none}
+.date-jump .vf-holiday-legend{flex-wrap:wrap}
+.staff-app .calendar-footer .vf-holiday-legend{margin-bottom:5px}
