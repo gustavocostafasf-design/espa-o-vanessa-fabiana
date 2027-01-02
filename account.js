@@ -31,7 +31,7 @@ async function identify({redirectStaff=true}={}){
  user=await request('/auth/v1/user');
  const roles=await request('/rest/v1/espaco_admins?'+q({select:'perfil',user_id:'eq.'+user.id}));
  staff=roles[0]?.perfil||null;
- if(staff){header();if(redirectStaff){location.assign('./agenda.html?v=13.0');return 'staff'}return 'staff'}
+ if(staff){header();if(redirectStaff){location.assign('./agenda.html?v=17.0');return 'staff'}return 'staff'}
  profile=await fetchProfile();
  if(!profile){const m=user.user_metadata||{},nome=String(m.full_name||'').trim(),telefone=digits(m.phone);if(nome.length>=3&&nome.length<=90&&/^\d{10,13}$/.test(telefone)){try{await saveProfile({nome,telefone})}catch{profile=await fetchProfile()}}}
  header();return profile?'customer':'incomplete';
@@ -79,7 +79,7 @@ async function loadHistory(){
  if(run!==historyRun||!$('my-history'))return;$('my-history').innerHTML=all.length?all.map(r=>'<article class="my-booking"><div><b>'+esc(r.servico)+'</b><p>'+esc(r.profissional)+' · '+esc(fmt(r.inicio))+'</p><p>'+esc(money(r.valor_previsto))+'</p></div><span class="booking-status '+esc(r.status)+'">'+esc(status(r.status))+'</span></article>').join(''):'<p class="loading">Você ainda não tem agendamentos.</p>';
  }catch(e){if(run===historyRun&&$('my-history'))$('my-history').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
 }
-$('account-open').onclick=async()=>{await ready;if(staff){location.assign('./agenda.html?v=13.0');return}draw(profile?'history':user?'profile':'login');open()};
+$('account-open').onclick=async()=>{await ready;if(staff){location.assign('./agenda.html?v=17.0');return}draw(profile?'history':user?'profile':'login');open()};
 $('account-close').onclick=()=>dlg.close();
 body.onclick=async e=>{const b=e.target.closest('[data-account]');if(!b)return;const a=b.dataset.account;if(a==='logout'){try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);user=null;staff=null;profile=null;header();draw('login');return}if(a==='book'){dlg.close();document.querySelector('[data-start]')?.click();return}draw(a,'',$('acct-email')?.value||'')};
 const ready=(async()=>{
