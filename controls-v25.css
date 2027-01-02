@@ -1,0 +1,112 @@
+/* V25 — one V&F palette for all selectors, booking, and management dialogs. */
+html,body{color-scheme:light;accent-color:var(--rose)}
+.client-app,.staff-app{max-width:100%;overflow-x:clip}
+.app-main,.admin-wrap,.app-screen,.admin-panel,.vf24-card,.vf-settings-card,.finance-dashboard,.finance-period-card,.finance-overview,.finance-report-card,.complete-dialog form,.modal-body,.field,.finance-date-field{min-inline-size:0;max-inline-size:100%}
+.field input:not([type=checkbox]),.field select,.field textarea,.finance-date-field input,.admin-service input:not([type=checkbox]),.vf24-card textarea,.complete-dialog input:not([type=checkbox]),.complete-dialog select{
+ box-sizing:border-box;min-inline-size:0;max-inline-size:100%;width:100%;min-width:0;
+}
+input[type=date],input[type=time],input[type=month]{-webkit-min-logical-width:0;appearance:none;-webkit-appearance:none}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{min-width:0;max-width:100%;text-align:left}
+button,textarea{max-inline-size:100%}
+.field,.finance-date-field{overflow-wrap:anywhere}
+.reservation-card header>div{min-width:0;flex:1 1 165px}
+.reservation-card header h3,.reservation-card header p,.vf24-actions>*,.vf24-badge{overflow-wrap:anywhere;min-width:0}
+.reservation-card header>b{max-width:100%;white-space:normal;text-align:right}
+.vf24-actions>*{min-width:0;max-width:100%;white-space:normal}
+#booking .choice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;align-items:center;min-width:0;text-align:left;padding:14px}
+#booking .choice>span:first-child{min-width:0;overflow-wrap:anywhere}
+#booking .choice .vf-service-price,.vf-service-price{font:750 13px/1.35 system-ui,sans-serif;color:var(--app-accent);font-variant-numeric:tabular-nums}
+#booking .choice .vf-service-price{white-space:normal;text-align:right;max-width:100%;overflow-wrap:normal}
+#booking .choice.selected .vf-service-price{color:var(--dark)}
+#booking .summary .vf-service-price{margin-top:5px}
+#booking .modal-head>div,#slot-popup .modal-head>div,.slot-date-row>div,.section-heading>*{min-width:0;overflow-wrap:anywhere}
+#booking .modal-head h2,#slot-popup .modal-head h2{word-break:normal}
+#booking .close,#slot-popup .close,.vf-picker-close{flex:none}
+#booking .modal-body,#slot-popup .modal-body{min-height:0;min-width:0;max-width:100%;overflow-x:hidden;overscroll-behavior:contain}
+#booking .modal-actions,#slot-popup .modal-actions{min-width:0;gap:8px}
+#booking .modal-actions button,#slot-popup .modal-actions button{white-space:normal;min-width:0;word-break:normal}
+#booking .book-calendar-card,#vf-picker .book-calendar-card{padding:12px;overflow:hidden}
+#booking .book-weekdays,#vf-picker .book-weekdays{gap:3px}
+#booking .book-weekdays span,#vf-picker .book-weekdays span{font-size:clamp(10px,3vw,12px);text-align:center}
+.book-cal-day:disabled{background:#f7f0eb;color:#927e77}
+.book-cal-day:not(:disabled):not(.selected){background:#f3eae4;color:var(--dark)}
+.book-cal-day.is-holiday:not(.selected){border-color:#c58d80}
+.slot-legend i{background:#fbf5ef;border-color:#bd9b8d}
+.slot-legend .taken{background:#eecfc9;border-color:#b4786f}
+.slot-legend .closed{background:#f1e8e1;border-color:#e1d1c7}
+.slot-tile.available{background:#fbf5ef;border-color:#cbb0a2;color:var(--dark)}
+.slot-tile.occupied{background:#f0d8d4;border-color:#d5aaa0;color:#864d45}
+.slot-tile.unavailable,.slot-tile.past{background:#f2e9e3;border-color:#e3d5cc;color:#907970}
+.slot-tile.selected{background:var(--rose);border-color:var(--rose);color:#fff}
+.vf24-badge.confirmado,.vf24-badge.concluido{background:#eadacb;color:#704537}
+.vf24-badge.em_atendimento{background:#e9cdbf;color:#734437}
+.vf24-metrics b.vf24-positive{color:#795148}
+.vf24-metrics b.vf24-negative{color:#984b42}
+.staff-app .admin-stats>div:nth-child(2) b{color:#82564f}
+.staff-app .admin-stats>div:nth-child(3) b{color:#9b725c}
+.staff-app .finance-pro-card.pro-0 .finance-share>span{background:#87564f}
+.staff-app .finance-pro-card.pro-1 .finance-share>span{background:#c59a87}
+dialog::backdrop,#slot-popup::backdrop,.complete-dialog::backdrop{background:rgba(91,60,49,.48);backdrop-filter:blur(2px)}
+/* Original controls remain in the form, but their OS-native pickers are never presented. */
+.vf-native-source{
+ position:absolute!important;inline-size:1px!important;block-size:1px!important;width:1px!important;height:1px!important;
+ min-width:0!important;min-height:0!important;max-width:1px!important;max-height:1px!important;
+ overflow:hidden!important;clip-path:inset(50%)!important;clip:rect(0,0,0,0)!important;opacity:0!important;
+ padding:0!important;margin:0!important;border:0!important;pointer-events:none!important;
+}
+.vf-native-source[hidden],.vf-control[hidden],.vf-picker-foot[hidden]{display:none!important}
+.vf-control{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:11px 13px;background:var(--paper);border:1px solid var(--line);border-radius:12px;min-height:46px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;color:var(--text);font:500 15px/1.35 system-ui,sans-serif;cursor:pointer;text-align:left}
+.vf-control-value{flex:1;min-width:0;overflow-wrap:anywhere}
+.vf-control-icon{color:var(--rose);display:grid;place-items:center;flex:0 0 19px}
+.vf-control-icon svg{width:19px;height:19px}
+.vf-control:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.vf-control[aria-disabled=true]{opacity:.6;cursor:default;background:var(--soft)}
+.field>.vf-control,.finance-date-field>.vf-control{margin:0}
+.vf-setting-row>.vf-control{width:auto;max-width:49%;flex:0 1 49%;font-size:14px}
+.staff-app .calendar-filter .vf-control{flex:1 1 0;min-width:0;width:0}
+.staff-app .calendar-filter .vf-control[hidden]+#refresh{flex:1}
+.staff-app .crm-toolbar .field{min-width:0;max-width:100%}
+.staff-app #finance-custom .finance-date-field{min-width:0;max-width:100%}
+#vf-picker{
+ position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;
+ width:min(530px,calc(100% - 24px));max-width:530px;height:auto;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ min-height:0;overflow:hidden;border-radius:23px;background:var(--paper);color:var(--text)
+}
+#vf-picker[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#vf-picker::backdrop{background:rgba(91,60,49,.48);backdrop-filter:blur(2px)}
+.vf-picker-head{display:flex;align-items:center;justify-content:space-between;padding:16px;gap:12px;border-bottom:1px solid var(--line);min-width:0}
+.vf-picker-head h2{font:500 clamp(22px,6vw,28px)/1.15 Georgia,serif;margin:0;min-width:0;overflow-wrap:anywhere;outline:none}
+.vf-picker-close{width:42px;height:42px;min-width:42px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--rose);border:0;font:500 30px/1 system-ui,sans-serif}
+.vf-picker-body{padding:15px 16px;overflow-y:auto;overflow-x:hidden;min-width:0;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.vf-picker-foot{display:flex;gap:9px;border-top:1px solid var(--line);padding:12px 16px;background:var(--paper);min-width:0}
+.vf-picker-foot>button{flex:1 1 0;min-width:0;min-height:46px;white-space:normal;padding:9px 12px}
+.vf-picker-options{display:grid;gap:7px}
+.vf-picker-option{display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;background:#faf4ef;color:var(--text);padding:11px 12px;font:550 15px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.vf-picker-option.selected{background:var(--soft);border-color:#b88778;color:var(--dark);font-weight:750}
+.vf-picker-option:disabled{background:#f0e7e1;color:#977e74}
+.vf-option-check{flex:none;color:var(--rose)}
+.vf-picker-date{font-weight:700;color:var(--rose);margin-bottom:10px}
+.vf-picker-message{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.vf-picker-clear{width:100%}
+.vf-clock-value{font-weight:750;font-size:29px;color:var(--rose);text-align:center;margin:0 0 12px}
+.vf-clock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vf-clock-section h3{font-size:14px;color:var(--rose);margin:0 0 8px}
+.vf-clock-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:232px;overflow-y:auto;overscroll-behavior:contain}
+.vf-clock-options .vf-picker-option{justify-content:center;padding:5px;min-height:40px}
+.vf-text-copy{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:12px;color:var(--dark);font:inherit;overflow-wrap:anywhere}
+@media(max-width:390px){
+ #booking .choice{grid-template-columns:minmax(0,1fr);gap:4px}
+ #booking .choice .vf-service-price{text-align:left}
+ #vf-picker .vf-picker-body{padding-inline:12px}
+ #vf-picker .book-calendar-card,#booking .book-calendar-card{padding:9px}
+ #vf-picker .book-month-nav,#booking .book-month-nav{grid-template-columns:38px minmax(0,1fr) 38px;gap:5px}
+ #vf-picker .book-month-nav button,#booking .book-month-nav button{width:38px}
+}
+@media(max-width:360px){
+ .vf24-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ .vf-setting-row{flex-wrap:wrap}
+ .vf-setting-row>.vf-control{width:100%;max-width:none;flex:1 0 100%}
+ #vf-picker .slot-grid,#slot-popup .slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.vf-large-text #booking .choice .vf-service-price,.vf-large-text .vf-service-price{font-size:15px}
