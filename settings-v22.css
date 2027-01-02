@@ -28,3 +28,20 @@ html.vf-installed{touch-action:pan-x pan-y;overscroll-behavior-x:none}
 @media(max-width:360px){.vf-settings-card{padding:14px}.vf-settings-hero{padding:15px}}
 .calendar-day.is-blocked{box-shadow:inset 0 -4px 0 #9a7660}
 .calendar-day.is-blocked.selected{box-shadow:inset 0 -4px 0 #eac6ab}
+
+
+/* V23: standalone app shell. Lock the viewport; only the main content scrolls. */
+html.vf-installed{height:100%;overflow:hidden;overscroll-behavior:none}
+html.vf-installed body.client-app,html.vf-installed body.staff-app{
+ position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+ min-height:0;overflow:hidden;overscroll-behavior:none;
+ display:flex;flex-direction:column;
+}
+html.vf-installed body>.top{flex:0 0 auto;position:relative;top:auto}
+html.vf-installed body>.app-main,html.vf-installed body>.admin-wrap{
+ flex:1 1 auto;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;
+}
+html.vf-installed dialog[open],html.vf-installed dialog .modal-body{
+ overscroll-behavior-y:none;
+}

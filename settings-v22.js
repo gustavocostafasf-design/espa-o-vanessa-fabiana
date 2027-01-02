@@ -5,6 +5,8 @@ const isStaff=document.body.classList.contains('staff-app'),scope=isStaff?'staff
 const key='vf-preferences-v22-'+scope;
 const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}};
 let prefs=read();
+// New clients remember contact details by default; explicit opt-outs are preserved.
+const rememberContact=()=>!isStaff&&prefs.remember!==false;
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs));return true}catch{return false}}
 function status(id,text){const el=$(id);if(el)el.textContent=text}
 function apply(){document.body.classList.toggle('vf-large-text',!!prefs.large);if($('vf-large-text'))$('vf-large-text').checked=!!prefs.large}
@@ -20,8 +22,8 @@ const shareButton=$(isStaff?'staff-share':'client-share');if(shareButton)shareBu
 if(!isStaff){
  const favorite=$('client-favorite'),remember=$('client-remember');
  if(favorite){favorite.value=['all','Vanessa','Fabiana'].includes(prefs.favorite)?prefs.favorite:'all';favorite.onchange=()=>{prefs.favorite=favorite.value;if(!save())status('client-settings-msg','Não foi possível salvar.');else status('client-settings-msg','Preferência salva.')}}
- if(remember){remember.checked=!!prefs.remember;remember.onchange=()=>{prefs.remember=remember.checked;if(!prefs.remember)delete prefs.contact;save();status('client-settings-msg',prefs.remember?'Seus dados serão lembrados após o próximo agendamento.':'Seus dados não serão lembrados.')}}
- if($('client-clear'))$('client-clear').onclick=()=>{delete prefs.contact;prefs.remember=false;remember.checked=false;save();status('client-settings-msg','Dados locais apagados. Agendamentos enviados não foram apagados.')};
+ if(remember){remember.checked=rememberContact();remember.onchange=()=>{prefs.remember=remember.checked;if(!prefs.remember)delete prefs.contact;save();status('client-settings-msg',prefs.remember?'Seus dados serão lembrados após o próximo agendamento.':'Seus dados não serão lembrados.')}}
+ if($('client-clear'))$('client-clear').onclick=()=>{delete prefs.contact;save();status('client-settings-msg','Dados locais apagados. Agendamentos enviados não foram apagados.')};
 }else{
  const startup=$('staff-start-page');
  if(startup){startup.value=['appointments','clients','finance','services','security'].includes(prefs.startup)?prefs.startup:'appointments';startup.onchange=()=>{prefs.startup=startup.value;save();status('staff-settings-msg','Tela inicial salva neste aparelho.')}}
@@ -29,8 +31,8 @@ if(!isStaff){
 }
 window.VFPreferences={
  favorite:()=>['Vanessa','Fabiana'].includes(prefs.favorite)?prefs.favorite:'all',
- contact:()=>!isStaff&&prefs.remember&&prefs.contact?prefs.contact:null,
- saveContact:(name,phone)=>{if(!isStaff&&prefs.remember){prefs.contact={name,phone};save()}},
+ contact:()=>rememberContact()&&prefs.contact?prefs.contact:null,
+ saveContact:(name,phone)=>{if(rememberContact()){prefs.contact={name,phone};save()}},
  staffTab:()=>isStaff&&['appointments','clients','finance','services','security'].includes(prefs.startup)?prefs.startup:'appointments'
 };
 })();

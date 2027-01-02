@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+const scrollTop=()=>{if(document.documentElement.classList.contains('vf-installed')){const main=q('body > main');if(main)main.scrollTop=0;}else window.scrollTo({top:0,behavior:'instant'})};
 if(document.body.classList.contains('client-app')){
  
  function openScreen(name,resetSearch=true){
@@ -9,7 +10,7 @@ if(document.body.classList.contains('client-app')){
   qa('.app-nav [data-screen-link]').forEach(b=>{const on=b.dataset.screenLink===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(name==='services'&&resetSearch){q('#catalog-search').value='';const favorite=window.VFPreferences?.favorite()||'all';q('[data-filter="'+favorite+'"]')?.click();applySearch()}
   if(name==='space')next.querySelector('.gallery-section')?.classList.add('visible');
-  window.scrollTo({top:0,behavior:'instant'});
+  scrollTop();
  }
  function applySearch(){
   const needle=q('#catalog-search').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -43,8 +44,8 @@ if(document.body.classList.contains('staff-app')){
  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(sync).observe(q('#users-tab'),{attributes:true,attributeFilter:['class']});
  // Existing admin.js owns all navigation, data fetching, and authorization.
- nav.addEventListener('click',()=>{setTimeout(()=>{window.scrollTo({top:0,behavior:'instant'});sync()},0)});
- document.addEventListener('click',e=>{if(e.target.closest('.team-entry,.team-back'))setTimeout(()=>{window.scrollTo({top:0,behavior:'instant'});sync()},0)});
+ nav.addEventListener('click',()=>{setTimeout(()=>{scrollTop();sync()},0)});
+ document.addEventListener('click',e=>{if(e.target.closest('.team-entry,.team-back'))setTimeout(()=>{scrollTop();sync()},0)});
  sync();
 }
 })();
