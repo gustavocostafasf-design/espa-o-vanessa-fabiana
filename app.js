@@ -1,5 +1,5 @@
 'use strict';
-const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v8';
+const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v9';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'Consultar valor':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -11,7 +11,7 @@ async function api(action,fields={}){
  let j;try{j=await r.json()}catch{throw Error('Sistema temporariamente indisponível. Tente novamente.')}
  if(!r.ok){const e=Error(j.error||'Não foi possível concluir. Tente novamente.');e.status=r.status;throw e}return j
 }
-function serviceCard(s){return '<article class="service"><img src="assets/'+esc(s.foto)+'" alt="" loading="lazy"><div><h3>'+esc(s.nome)+'</h3><p>'+esc(s.profissional)+' · '+s.duracao_min+' min</p><p class="price">'+money(s.preco)+'</p></div><button data-book="'+esc(s.id)+'">Agendar →</button></article>'}
+function serviceCard(s){return '<article class="service"><img src="assets/'+esc(s.id==='sobrancelha'||/sobrancelha/i.test(s.nome)?'sobrancelhas.webp':s.foto)+'" alt="" loading="lazy"><div><h3>'+esc(s.nome)+'</h3><p>'+esc(s.profissional)+' · '+s.duracao_min+' min</p><p class="price">'+money(s.preco)+'</p></div><button data-book="'+esc(s.id)+'">Agendar →</button></article>'}
 function renderCatalog(){const list=catalog.filter(s=>filter==='all'||s.profissional.startsWith(filter));$('#service-count').textContent=list.length+' serviços';$('#catalog').innerHTML=list.map(serviceCard).join('')||'<p class="loading">Nenhum serviço disponível.</p>'}
 async function loadCatalog(){try{const data=await api('catalog');catalog=data.services;renderCatalog()}catch(e){$('#catalog').innerHTML='<p class="notice">'+esc(e.message)+'</p><button class="secondary" id="retry-catalog">Tentar novamente</button>';$('#retry-catalog').onclick=loadCatalog}}
 $$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderCatalog()});
@@ -39,10 +39,16 @@ function drawMonth(){
  if(focus)$('#book-calendar').querySelector('[data-date="'+focus+'"]')?.focus({preventScroll:true});
 }
 function renderDateStep(){
- body.innerHTML='<div class="summary book-service-summary"><b>'+esc(service.nome)+'</b><p>'+esc(service.profissional)+' · '+service.duracao_min+' min · '+money(service.preco)+'</p></div><div class="book-calendar-card"><div class="book-month-nav"><button type="button" class="secondary" id="prev-month" aria-label="Mês anterior">‹</button><b id="month-label" aria-live="polite"></b><button type="button" class="secondary" id="next-month" aria-label="Próximo mês">›</button></div><div class="book-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div><div id="book-calendar" class="book-calendar" aria-label="Dias do mês"></div><div class="book-cal-footer"><span class="vf-holiday-legend"><i class="vf-holiday-dot" aria-hidden="true"></i> Feriado</span><span>Terça a sábado</span></div></div><p class="muted book-date-help">Toque em uma data para abrir os horários.</p>';
+ body.innerHTML='<div class="summary book-service-summary"><b>'+esc(service.nome)+'</b><p>'+esc(service.profissional)+' · '+service.duracao_min+' min · '+money(service.preco)+'</p></div><div class="book-calendar-card"><div class="book-month-nav"><button type="button" class="secondary" id="prev-month" aria-label="Mês anterior">‹</button><b id="month-label" aria-live="polite"></b><button type="button" class="secondary" id="next-month" aria-label="Próximo mês">›</button></div><div class="book-weekdays" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div><div id="book-calendar" class="book-calendar" aria-label="Dias do mês"></div><div class="book-cal-footer"><span class="vf-holiday-legend"><i class="vf-holiday-dot" aria-hidden="true"></i> Feriado</span><span>Terça a sábado</span></div></div><p class="muted book-date-help">Deslize para mudar o mês ou toque em uma data.</p>';
  drawMonth();
+ const card=body.querySelector('.book-calendar-card');
+ let origin=null,swipedAt=0;
+ card.addEventListener('touchstart',e=>{origin=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+ card.addEventListener('touchcancel',()=>{origin=null},{passive:true});
+ card.addEventListener('touchend',e=>{if(!origin||e.touches.length)return;const point=e.changedTouches[0],dx=point.clientX-origin.x,dy=point.clientY-origin.y;origin=null;if(Math.abs(dx)>45&&Math.abs(dx)>1.4*Math.abs(dy)){swipedAt=Date.now();if(e.cancelable)e.preventDefault();shiftMonth(dx<0?1:-1);card.animate?.([{opacity:.65,transform:'translateX('+(dx<0?'10':'-10')+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:170,easing:'ease-out'})}},{passive:false});
+ card.addEventListener('click',e=>{if(Date.now()-swipedAt<350){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-function start(s=null){if(busy)return;service=s;step=s?1:0;date='';time='';month=today().slice(0,7);schedule=[];name='';phone='';optin=false;slotMessage='';loadingSlots=false;refreshing=false;++loadToken;if(!modal.open)modal.showModal();draw()}
+function start(s=null){if(busy)return;service=s;step=s?1:0;date='';time='';month=today().slice(0,7);schedule=[];name='';phone='';const remembered=window.VFPreferences?.contact();if(remembered){name=remembered.name;phone=remembered.phone}optin=false;slotMessage='';loadingSlots=false;refreshing=false;++loadToken;if(!modal.open)modal.showModal();draw()}
 function draw(){
  const titles=['Escolha um serviço','Escolha uma data','Seus dados','Agendamento solicitado'];
  $('#step-title').textContent=titles[step];$('#progress').innerHTML=[0,1,2].map(i=>'<span class="'+(i<=step?'done':'')+'"></span>').join('');
@@ -62,7 +68,7 @@ function renderSlots(err=''){
  $('#slot-message').innerHTML=slotMessage?'<p class="notice">'+esc(slotMessage)+'</p>':'';
  $('#slot-refresh').disabled=loadingSlots||refreshing;
  slotConfirm.disabled=loadingSlots||!schedule.some(x=>x.time===time&&x.status==='available');
- slotConfirm.textContent=slotConfirm.disabled?'Selecione um horário':'Continuar às '+time+' →';
+ slotConfirm.textContent='Agendar';
  const el=$('#slots');
  if(err){el.innerHTML='<p class="notice">'+esc(err)+'</p><button type="button" class="secondary" id="retry-slots">Tentar novamente</button>';slotConfirm.disabled=true;return}
  if(loadingSlots){el.innerHTML='<p class="loading">Consultando agenda…</p>';return}
@@ -70,7 +76,7 @@ function renderSlots(err=''){
  const available=schedule.filter(x=>x.status==='available').length;
  const buttons=items=>items.map(x=>'<button type="button" class="slot-tile '+esc(x.status)+(x.time===time?' selected':'')+'" data-time="'+esc(x.time)+'" aria-label="'+esc(x.time+', '+labels[x.status])+'" aria-pressed="'+(time===x.time)+'"'+(x.status==='available'?'':' disabled')+'><b>'+esc(x.time)+'</b><small>'+esc(labels[x.status])+'</small></button>').join('');
  const morning=schedule.filter(x=>x.time<'13:00'),afternoon=schedule.filter(x=>x.time>='13:00');
- el.innerHTML='<p class="slot-count">'+(available?available+' horários disponíveis':'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')
+ el.innerHTML='<p class="slot-count">'+(available?available+(available===1?' horário disponível':' horários disponíveis'):'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')
 }
 async function chooseDate(d,{keepNotice=false}={}){
  if(!inRange(d)||!isOpen(d))return;date=d;month=d.slice(0,7);time='';schedule=[];loadingSlots=true;refreshing=false;if(!keepNotice)slotMessage='';
@@ -102,6 +108,7 @@ async function submitBooking(){
  busy=true;next.disabled=true;back.disabled=true;next.textContent='Confirmando…';
  try{
   const result=await api('book',{service_id:service.id,date,time,name,phone:digits,whatsapp_opt_in:true,guest:true});
+  window.VFPreferences?.saveContact(name,digits);
   step=3;busy=false;draw();body.innerHTML='<div class="success"><div class="tick">✓</div><h2>Horário solicitado!</h2><p>Aguarde a confirmação de '+esc(service.profissional)+' pelo WhatsApp informado.</p><div class="summary"><p><b>'+esc(service.nome)+'</b></p><p>'+esc(showDate(date))+' às '+esc(time)+'</p><p>Protocolo: '+esc(result.id.slice(0,8).toUpperCase())+'</p></div></div>';body.scrollTop=0
  }catch(e){
   if(e.status===409){step=1;busy=false;slotMessage='Este horário não está mais disponível. Escolha outro.';draw();await chooseDate(date,{keepNotice:true})}

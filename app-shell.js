@@ -7,7 +7,7 @@ if(document.body.classList.contains('client-app')){
   const next=q('[data-screen="'+name+'"]');if(!next)return;
   qa('[data-screen]').forEach(el=>el.hidden=el!==next);
   qa('.app-nav [data-screen-link]').forEach(b=>{const on=b.dataset.screenLink===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  if(name==='services'&&resetSearch){q('#catalog-search').value='';applySearch()}
+  if(name==='services'&&resetSearch){q('#catalog-search').value='';const favorite=window.VFPreferences?.favorite()||'all';q('[data-filter="'+favorite+'"]')?.click();applySearch()}
   if(name==='space')next.querySelector('.gallery-section')?.classList.add('visible');
   window.scrollTo({top:0,behavior:'instant'});
  }

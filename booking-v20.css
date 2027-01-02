@@ -66,3 +66,5 @@
 @media(max-height:480px){#slot-popup .modal-head{padding-block:8px}#slot-popup .modal-actions{padding-block:7px}#slot-popup .modal-head .eyebrow{display:none}}
 @keyframes slot-appear{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#slot-popup[open]{animation:none}}
+.book-calendar-card{touch-action:pan-y}
+.slot-tile.selected small{font-weight:700}
