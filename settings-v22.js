@@ -22,14 +22,15 @@ const shareButton=$(isStaff?'staff-share':'client-share');if(shareButton)shareBu
 if(!isStaff){
  const favorite=$('client-favorite'),remember=$('client-remember');
  if(favorite){favorite.value=['all','Vanessa','Fabiana'].includes(prefs.favorite)?prefs.favorite:'all';favorite.onchange=()=>{prefs.favorite=favorite.value;if(!save())status('client-settings-msg','Não foi possível salvar.');else status('client-settings-msg','Preferência salva.')}}
- if(remember){remember.checked=rememberContact();remember.onchange=()=>{prefs.remember=remember.checked;if(!prefs.remember)delete prefs.contact;save();status('client-settings-msg',prefs.remember?'Seus dados serão lembrados após o próximo agendamento.':'Seus dados não serão lembrados.')}}
- if($('client-clear'))$('client-clear').onclick=()=>{delete prefs.contact;save();status('client-settings-msg','Dados locais apagados. Agendamentos enviados não foram apagados.')};
+ if(remember){remember.checked=rememberContact();remember.onchange=()=>{prefs.remember=remember.checked;if(!prefs.remember){delete prefs.contact;window.dispatchEvent(new Event('vf-clear-private'))}save();status('client-settings-msg',prefs.remember?'Seus dados serão lembrados após o próximo agendamento.':'Seus dados não serão lembrados.')}}
+ if($('client-clear'))$('client-clear').onclick=()=>{delete prefs.contact;window.dispatchEvent(new Event('vf-clear-private'));save();status('client-settings-msg','Dados locais apagados. Agendamentos enviados não foram apagados.')};
 }else{
  const startup=$('staff-start-page');
  if(startup){startup.value=['appointments','clients','finance','services','security'].includes(prefs.startup)?prefs.startup:'appointments';startup.onchange=()=>{prefs.startup=startup.value;save();status('staff-settings-msg','Tela inicial salva neste aparelho.')}}
  const install=$('staff-install');if(install)install.onclick=()=>{status('staff-settings-msg',(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'O aplicativo já está instalado.':/iPhone|iPad|iPod/.test(navigator.userAgent)?'No Safari: Compartilhar → Adicionar à Tela de Início.':'No menu do navegador, selecione Instalar aplicativo.')};
 }
 window.VFPreferences={
+ rememberContact,
  favorite:()=>['Vanessa','Fabiana'].includes(prefs.favorite)?prefs.favorite:'all',
  contact:()=>rememberContact()&&prefs.contact?prefs.contact:null,
  saveContact:(name,phone)=>{if(rememberContact()){prefs.contact={name,phone};save()}},
