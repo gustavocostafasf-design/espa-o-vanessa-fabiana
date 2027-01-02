@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const el=id=>document.getElementById(id),API='/functions/v1/espaco-agenda-v10',apiStaff=(action,fields={})=>request(API,{method:'POST',body:JSON.stringify({action,...fields})});
+const el=id=>document.getElementById(id),API='/functions/v1/espaco-agenda-v11',apiStaff=(action,fields={})=>request(API,{method:'POST',body:JSON.stringify({action,...fields})});
 const staffOnly=()=>role==='superadmin',scope=()=>professional||null;
 const todayEnd=()=>addDate(today(),365);
 function addDate(d,n){const x=calendarDate(d);x.setUTCDate(x.getUTCDate()+n);return isoDay(x)}

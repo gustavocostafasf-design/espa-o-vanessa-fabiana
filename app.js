@@ -1,5 +1,5 @@
 'use strict';
-const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v10';
+const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v11';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'Consultar valor':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});

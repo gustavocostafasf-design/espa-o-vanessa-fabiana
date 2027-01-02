@@ -1,0 +1,32 @@
+{
+  "id": "./agenda.html",
+  "name": "Espaço V&F — Equipe",
+  "short_name": "VF Equipe",
+  "description": "Agenda, clientes, serviços e financeiro da equipe do Espaço Vanessa & Fabiana.",
+  "lang": "pt-BR",
+  "start_url": "./agenda.html",
+  "scope": "./agenda.html",
+  "display": "standalone",
+  "background_color": "#fbf7f3",
+  "theme_color": "#fbf7f3",
+  "icons": [
+    {
+      "src": "assets/icons/vf-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/vf-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/vf-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
