@@ -23,18 +23,19 @@ async function resolveIdentity(){
  if(PORTAL&&PORTAL!==identity)throw Error('Este link é exclusivo de '+PORTAL_NAMES[PORTAL]+'. Entre com a conta correspondente ao seu perfil.');
  return identity;
 }
-async function openPanel({animate=false}={}){const identity=await resolveIdentity();const opening=animate?window.VFIntro?.enter():window.VFIntro?.ready;if(!PORTAL){await opening;location.replace('./'+identity+'.html?v=20.0');return;}$('login-card').hidden=true;$('reset-card').hidden=true;$('panel').hidden=false;$('remember-current').checked=window.VFSession.remembered;$('business-settings').hidden=role!=='superadmin';$('account-role').textContent=role==='superadmin'?'SUPERADMINISTRADOR':'ADMINISTRADORA';$('who').textContent=professional||user.email;$('users-tab').hidden=role!=='superadmin';$('registered-accounts').hidden=role!=='superadmin';$('finance-tab').hidden=false;$('finance-pro-wrap').hidden=role!=='superadmin';$('finance').classList.toggle('own-finance',role!=='superadmin');$('panel-title').textContent=role==='superadmin'?'Painel de gestão':'Minha agenda';$('finance-title').textContent=role==='superadmin'?'Faturamento e relatórios':'Meu faturamento';$('client-filter-wrap').hidden=role!=='superadmin';$('finance-month').value=today().slice(0,7);setMonth();$('professional').hidden=!!professional;if(professional)$('professional').value=professional;$('day').value=today();await Promise.all([switchTab('appointments'),opening])}
+async function openPanel({animate=false}={}){const identity=await resolveIdentity();const opening=animate?window.VFIntro?.enter():window.VFIntro?.ready;if(!PORTAL){await opening;location.replace('./'+identity+'.html?v=22.0');return;}$('login-card').hidden=true;$('reset-card').hidden=true;$('panel').hidden=false;$('remember-current').checked=window.VFSession.remembered;$('business-settings').hidden=role!=='superadmin';$('team-settings').hidden=role!=='superadmin';$('settings-profile-name').textContent=professional||'Gustavo Costa';$('settings-profile-role').textContent=role==='superadmin'?'Superadministrador · Gestão completa':'Profissional · Agenda própria';$('settings-profile-email').textContent=user.email;$('block-pro-wrap').hidden=!!professional;if(professional)$('block-pro').value=professional;$('account-role').textContent=role==='superadmin'?'SUPERADMINISTRADOR':'ADMINISTRADORA';$('who').textContent=professional||user.email;$('users-tab').hidden=role!=='superadmin';$('registered-accounts').hidden=role!=='superadmin';$('finance-tab').hidden=false;$('finance-pro-wrap').hidden=role!=='superadmin';$('finance').classList.toggle('own-finance',role!=='superadmin');$('panel-title').textContent=role==='superadmin'?'Painel de gestão':'Minha agenda';$('finance-title').textContent=role==='superadmin'?'Faturamento e relatórios':'Meu faturamento';$('client-filter-wrap').hidden=role!=='superadmin';$('finance-month').value=today().slice(0,7);setMonth();$('professional').hidden=!!professional;if(professional)$('professional').value=professional;$('day').value=today();await Promise.all([switchTab(window.VFPreferences?.staffTab()||'appointments'),opening])}
 $('login').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;message('login-msg','Entrando…');const b=e.target.querySelector('button');b.disabled=true;try{const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})},false);put(data,$('remember-login').checked);$('password').value='';await openPanel({animate:true});message('login-msg','')}catch(e){put(null);message('login-msg',e.message)}finally{loading=false;b.disabled=false}};
 $('forgot').onclick=async()=>{if(!$('email').reportValidity())return;$('forgot').disabled=true;try{await request('/auth/v1/recover?'+q({redirect_to:new URL('./agenda.html',location.href).href}),{method:'POST',body:JSON.stringify({email:$('email').value.trim()})},false);message('login-msg','Se o e-mail estiver cadastrado, confira sua caixa de entrada. Se não receber, contate o superadministrador.')}catch(e){message('login-msg',e.message)}finally{$('forgot').disabled=false}};
-$('logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);location.assign("./agenda.html?v=20.0")};
+$('settings-logout').onclick=()=>$('logout').click();
+$('logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);location.assign("./agenda.html?v=22.0")};
 async function resetPassword(value){if(value.length<10)throw Error('A senha deve conter ao menos 10 caracteres.');await request('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:value})})}
 $('reset').onsubmit=async e=>{e.preventDefault();try{await resetPassword($('new-password').value);$('new-password').value='';await openPanel();message('admin-msg','Senha alterada.')}catch(e){message('reset-msg',e.message)}};
 $('remember-current').onchange=async e=>{const input=e.currentTarget;input.disabled=true;try{await request('/auth/v1/user');put(session,input.checked);input.checked=window.VFSession.remembered;message('admin-msg',input.checked?'Login lembrado neste aparelho.':'Login não será lembrado ao fechar o aplicativo.')}catch(err){input.checked=window.VFSession.remembered;message('admin-msg',err.message)}finally{input.disabled=false}};
 $('change-password').onsubmit=async e=>{e.preventDefault();try{await resetPassword($('change-pass').value);$('change-pass').value='';message('admin-msg','Senha alterada.')}catch(e){message('admin-msg',e.message)}};
-async function switchTab(t){if(!role||(t==='users'&&role!=='superadmin'))return;tab=t;for(const id of ['appointments','clients','finance','services','users','security'])$(id).hidden=id!==t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));message('admin-msg','');if(t==='appointments')await loadAppointments();if(t==='services')await loadServices();if(t==='users')await loadStaff();if(t==='clients')await loadClients();if(t==='finance')await loadFinance();if(t==='security'&&role==='superadmin')await loadBusinessSettings()}
+async function switchTab(t){if(!role||(t==='users'&&role!=='superadmin'))return;tab=t;for(const id of ['appointments','clients','finance','services','users','security'])$(id).hidden=id!==t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));message('admin-msg','');if(t==='appointments')await loadAppointments();if(t==='services')await loadServices();if(t==='users')await loadStaff();if(t==='clients')await loadClients();if(t==='finance')await loadFinance();if(t==='security')await Promise.all([loadBlocks(),role==='superadmin'?loadBusinessSettings():Promise.resolve()])}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 /* Calendário mensal: usa datas locais de São Paulo, sem conversão de fuso nos dias. */
-let calendarMonth='', calendarCounts=new Map(), calendarKey='', calendarRun=0, appointmentRun=0;
+let calendarMonth='', calendarCounts=new Map(), calendarBlocks=new Map(), calendarKey='', calendarRun=0, appointmentRun=0;
 const calendarDate=s=>new Date(s+'T12:00:00Z');
 const isoDay=d=>d.toISOString().slice(0,10);
 const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -44,7 +45,7 @@ function drawCalendar(){
  calendarMonth=selected.slice(0,7);
  const first=calendarDate(calendarMonth+'-01'),last=new Date(first);last.setUTCMonth(last.getUTCMonth()+1);last.setUTCDate(0);
  $('calendar-month').textContent=monthLabel.format(first);
- $('selected-day-title').textContent=fullDayLabel.format(calendarDate(selected));
+ $('selected-day-title').textContent=fullDayLabel.format(calendarDate(selected))+(calendarBlocks.get(selected)?.length?' · Folga/bloqueio':'');
  const selectedHoliday=window.VFHolidays?.name(selected)||'',note=$('calendar-holiday');
  if(note){note.hidden=!selectedHoliday;note.innerHTML=selectedHoliday?'<i class="vf-holiday-dot" aria-hidden="true"></i><span>'+esc(selectedHoliday)+'</span>':''}
  const now=today(),focus=document.activeElement?.dataset?.calendarDay;
@@ -52,8 +53,9 @@ function drawCalendar(){
  for(let day=1;day<=last.getUTCDate();day++){
   const date=calendarMonth+'-'+String(day).padStart(2,'0'),weekday=(first.getUTCDay()+day-1)%7,count=calendarCounts.get(date)||0;
   const holiday=window.VFHolidays?.name(date)||'';
-  const label=fullDayLabel.format(calendarDate(date))+(holiday?', '+holiday:'')+(count?', '+count+' agendamento(s)':'');
-  cells.push('<button type="button" class="calendar-day'+(date===selected?' selected':'')+(date===now?' is-today':'')+([0,1].includes(weekday)?' is-closed':'')+(holiday?' is-holiday':'')+'" data-calendar-day="'+date+'" aria-label="'+esc(label)+'" aria-pressed="'+(date===selected)+'"'+(date===now?' aria-current="date"':'')+(holiday?' title="'+esc(holiday)+'"':'')+'><span>'+day+'</span><span class="calendar-marker">'+(count?count:'')+'</span>'+(holiday?'<span class="vf-holiday-dot" aria-hidden="true"></span>':'')+'</button>');
+  const blocked=calendarBlocks.get(date)||[];
+  const label=fullDayLabel.format(calendarDate(date))+(blocked.length?', folga: '+blocked.join(', '):'')+(holiday?', '+holiday:'')+(count?', '+count+' agendamento(s)':'');
+  cells.push('<button type="button" class="calendar-day'+(date===selected?' selected':'')+(date===now?' is-today':'')+([0,1].includes(weekday)?' is-closed':'')+(holiday?' is-holiday':'')+(blocked.length?' is-blocked':'')+'" data-calendar-day="'+date+'" aria-label="'+esc(label)+'" aria-pressed="'+(date===selected)+'"'+(date===now?' aria-current="date"':'')+(holiday?' title="'+esc(holiday)+'"':'')+'><span>'+day+'</span><span class="calendar-marker">'+(count?count:'')+'</span>'+(holiday?'<span class="vf-holiday-dot" aria-hidden="true"></span>':'')+'</button>');
  }
  $('calendar-days').innerHTML=cells.join('');
  if(focus)$('calendar-days').querySelector('[data-calendar-day="'+focus+'"]')?.focus({preventScroll:true});
@@ -62,18 +64,21 @@ async function loadCalendarMonth(force=false){
  const selected=$('day').value;if(!selected)return;
  const month=selected.slice(0,7),p=professional||$('professional').value,key=month+'|'+p;
  if(!force&&calendarKey===key){drawCalendar();return}
- calendarKey=key;calendarCounts=new Map();drawCalendar();
+ calendarKey=key;calendarCounts=new Map();calendarBlocks=new Map();drawCalendar();
  const run=++calendarRun;
  $('calendar-status').textContent='Consultando o mês…';
  const next=calendarDate(month+'-01');next.setUTCMonth(next.getUTCMonth()+1);
  const query={select:'inicio,status,id',and:'(inicio.gte.'+month+'-01T00:00:00-03:00,inicio.lt.'+isoDay(next)+'T00:00:00-03:00)',status:'neq.cancelado',order:'inicio.asc,id.asc'};
  if(p)query.profissional='eq.'+p;
  try{
-  const rows=await allRows('espaco_agendamentos',query);
+  const bq={select:'dia,profissional',and:'(dia.gte.'+month+'-01,dia.lt.'+isoDay(next)+')',order:'dia.asc,profissional.asc'};if(p)bq.profissional='eq.'+p;
+  const [rows,blocks]=await Promise.all([allRows('espaco_agendamentos',query),request('/rest/v1/espaco_bloqueios?'+q(bq))]);
   if(run!==calendarRun)return;
+  for(const b of blocks)calendarBlocks.set(b.dia,[...(calendarBlocks.get(b.dia)||[]),b.profissional]);
   for(const r of rows){const day=dayLocal(r.inicio);calendarCounts.set(day,(calendarCounts.get(day)||0)+1)}
   drawCalendar();
   $('calendar-status').textContent=rows.length?rows.length+' agendamento(s) no mês · números nos dias':'Nenhum agendamento no mês';
+  if(blocks.length)$('calendar-status').textContent+=' · '+blocks.length+' bloqueio(s)';
  }catch(e){if(run===calendarRun){calendarKey='';$('calendar-status').textContent='Não foi possível consultar o mês. Toque em Atualizar.'}}
 }
 function chooseCalendarDay(date){$('day').value=date;drawCalendar();loadAppointments(false)}
@@ -97,6 +102,31 @@ async function loadMessageContext(){
  if(settings.status==='fulfilled'&&settings.value[0])businessSettings=settings.value[0];
  if(services.status==='fulfilled')referenceServices=services.value;
 }
+let blockRun=0;
+async function loadBlocks(){
+ if(!role)return;const run=++blockRun;
+ const day=today(),end=new Date(day+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+365);
+ $('block-date').min=day;$('block-date').max=end.toISOString().slice(0,10);
+ if(!$('block-date').value||$('block-date').value<day)$('block-date').value=day;
+ $('block-list').innerHTML='<p class="loading">Consultando folgas…</p>';
+ const query={select:'profissional,dia',dia:'gte.'+day,order:'dia.asc,profissional.asc'};
+ if(professional)query.profissional='eq.'+professional;
+ try{const rows=await request('/rest/v1/espaco_bloqueios?'+q(query));if(run!==blockRun)return;
+ $('block-list').innerHTML=rows.length?rows.map(r=>'<div class="vf-block-row"><div><b>'+esc(fullDayLabel.format(calendarDate(r.dia)))+'</b><small>'+esc(r.profissional)+'</small></div><button class="secondary" type="button" data-unblock-day="'+esc(r.dia)+'" data-unblock-pro="'+esc(r.profissional)+'">Liberar dia</button></div>').join(''):'<p class="muted">Nenhuma folga futura bloqueada.</p>';
+ }catch(e){if(run===blockRun)$('block-list').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
+}
+$('block-form').onsubmit=async e=>{e.preventDefault();if(!role)return;
+ const button=e.target.querySelector('button'),dia=$('block-date').value,pro=professional||$('block-pro').value;
+ if(!PROS.includes(pro)||!dia||dia<today()){message('block-msg','Escolha uma profissional e uma data futura.');return}
+ if(!confirm('Bloquear '+fullDayLabel.format(calendarDate(dia))+' para '+pro+'? Reservas já existentes serão preservadas.'))return;
+ button.disabled=true;
+ try{await request('/rest/v1/espaco_bloqueios',{method:'POST',headers:{Prefer:'return=representation,resolution=ignore-duplicates'},body:JSON.stringify({profissional:pro,dia})});message('block-msg','Dia bloqueado para novos agendamentos.');calendarKey='';await loadBlocks()}catch(err){message('block-msg',err.message)}finally{button.disabled=false}
+};
+$('block-list').onclick=async e=>{const b=e.target.closest('[data-unblock-day]');if(!b||!role)return;
+ const pro=b.dataset.unblockPro,dia=b.dataset.unblockDay;if(professional&&professional!==pro)return;
+ if(!confirm('Liberar este dia para novos agendamentos?'))return;b.disabled=true;
+ try{const rows=await request('/rest/v1/espaco_bloqueios?'+q({profissional:'eq.'+pro,dia:'eq.'+dia}),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!rows?.length)throw Error('Dia não encontrado ou sem permissão.');message('block-msg','Dia liberado.');calendarKey='';await loadBlocks()}catch(err){message('block-msg',err.message);b.disabled=false}
+};
 async function loadBusinessSettings(){
  try{const rows=await request('/rest/v1/espaco_configuracoes?select=endereco,mapa_url&id=eq.1');
  if(!rows[0])throw Error('Configuração de endereço indisponível.');
