@@ -23,7 +23,7 @@ async function resolveIdentity(){
  if(PORTAL&&PORTAL!==identity)throw Error('Este link é exclusivo de '+PORTAL_NAMES[PORTAL]+'. Entre com a conta correspondente ao seu perfil.');
  return identity;
 }
-async function openPanel(){const identity=await resolveIdentity();if(!PORTAL){location.replace('./'+identity+'.html?v=15.0');return;}$('login-card').hidden=true;$('reset-card').hidden=true;$('panel').hidden=false;$('remember-current').checked=window.VFSession.remembered;$('business-settings').hidden=role!=='superadmin';$('account-role').textContent=role==='superadmin'?'SUPERADMINISTRADOR':'ADMINISTRADORA';$('who').textContent=professional||user.email;$('users-tab').hidden=role!=='superadmin';$('registered-accounts').hidden=role!=='superadmin';$('finance-tab').hidden=false;$('finance-pro-wrap').hidden=role!=='superadmin';$('finance').classList.toggle('own-finance',role!=='superadmin');$('panel-title').textContent=role==='superadmin'?'Painel de gestão':'Minha agenda';$('finance-title').textContent=role==='superadmin'?'Faturamento e relatórios':'Meu faturamento';$('client-filter-wrap').hidden=role!=='superadmin';$('finance-month').value=today().slice(0,7);setMonth();$('professional').hidden=!!professional;if(professional)$('professional').value=professional;$('day').value=today();await switchTab('appointments')}
+async function openPanel(){const identity=await resolveIdentity();if(!PORTAL){location.replace('./'+identity+'.html?v=16.0');return;}$('login-card').hidden=true;$('reset-card').hidden=true;$('panel').hidden=false;$('remember-current').checked=window.VFSession.remembered;$('business-settings').hidden=role!=='superadmin';$('account-role').textContent=role==='superadmin'?'SUPERADMINISTRADOR':'ADMINISTRADORA';$('who').textContent=professional||user.email;$('users-tab').hidden=role!=='superadmin';$('registered-accounts').hidden=role!=='superadmin';$('finance-tab').hidden=false;$('finance-pro-wrap').hidden=role!=='superadmin';$('finance').classList.toggle('own-finance',role!=='superadmin');$('panel-title').textContent=role==='superadmin'?'Painel de gestão':'Minha agenda';$('finance-title').textContent=role==='superadmin'?'Faturamento e relatórios':'Meu faturamento';$('client-filter-wrap').hidden=role!=='superadmin';$('finance-month').value=today().slice(0,7);setMonth();$('professional').hidden=!!professional;if(professional)$('professional').value=professional;$('day').value=today();await switchTab('appointments')}
 $('login').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;message('login-msg','Entrando…');const b=e.target.querySelector('button');b.disabled=true;try{const data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})},false);put(data,$('remember-login').checked);$('password').value='';await openPanel();message('login-msg','')}catch(e){put(null);message('login-msg',e.message)}finally{loading=false;b.disabled=false}};
 $('forgot').onclick=async()=>{if(!$('email').reportValidity())return;$('forgot').disabled=true;try{await request('/auth/v1/recover?'+q({redirect_to:new URL('./agenda.html',location.href).href}),{method:'POST',body:JSON.stringify({email:$('email').value.trim()})},false);message('login-msg','Se o e-mail estiver cadastrado, confira sua caixa de entrada. Se não receber, contate o superadministrador.')}catch(e){message('login-msg',e.message)}finally{$('forgot').disabled=false}};
 $('logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'})}catch{}put(null);location.assign("./")};
@@ -222,21 +222,74 @@ $('client-list').onclick=async e=>{
  const run=++historyRun;$('client-history').hidden=false;$('history-title').textContent=c.nome+' · '+c.profissional;$('history-list').innerHTML='<p class="loading">Carregando histórico…</p>';$('client-history').scrollIntoView({behavior:'smooth',block:'start'});
  try{const rows=await allRows('espaco_agendamentos',{select:'id,servico,inicio,fim,status',cliente_id:'eq.'+c.id,order:'inicio.desc,id.asc'});if(run!==historyRun)return;$('history-list').innerHTML=rows.length?rows.map(r=>'<article class="appointment"><div><b>'+esc(r.servico)+'</b><p>'+fmtDay(dayLocal(r.inicio))+' · '+format(r.inicio)+'</p></div><span class="muted">'+esc(statusLabel(r.status))+'</span></article>').join(''):'<p class="loading">Nenhum atendimento.</p>'}catch(e){if(run===historyRun)$('history-list').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
 };
-function setMonth(){const m=$('finance-month').value;if(!/^\d{4}-\d{2}$/.test(m))return;$('finance-from').value=m+'-01';const end=new Date(m+'-01T12:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);end.setUTCDate(0);$('finance-to').value=end.toISOString().slice(0,10)}
-$('finance-month').onchange=()=>{setMonth();loadFinance()};$('finance-from').onchange=$('finance-to').onchange=()=>{$('finance-month').value='';loadFinance()};$('finance-pro').onchange=()=>{if(financeLoaded)renderFinance();else loadFinance()};$('finance-refresh').onclick=loadFinance;
+function setMonth(){
+ const m=$('finance-month').value;if(!/^\d{4}-\d{2}$/.test(m))return;
+ $('finance-from').value=m+'-01';const end=calendarDate(m+'-01');end.setUTCMonth(end.getUTCMonth()+1);end.setUTCDate(0);$('finance-to').value=isoDay(end);
+}
+function updateFinancePeriod(){
+ const month=$('finance-month').value,from=$('finance-from').value,to=$('finance-to').value;
+ $('finance-period-title').textContent=month?monthLabel.format(calendarDate(month+'-01')):'Período personalizado';
+ $('finance-period-dates').textContent=from&&to?fmtDay(from)+' – '+fmtDay(to):'';
+}
+function closeFinanceCustom(){
+ $('finance-custom').hidden=true;$('finance-period-toggle').setAttribute('aria-expanded','false');$('finance-range-error').hidden=true;
+}
+function goFinanceMonth(month){
+ $('finance-month').value=month;setMonth();closeFinanceCustom();return loadFinance();
+}
+function shiftFinanceMonth(n){
+ const base=$('finance-month').value||$('finance-from').value.slice(0,7)||today().slice(0,7),d=calendarDate(base+'-01');
+ d.setUTCMonth(d.getUTCMonth()+n);return goFinanceMonth(isoDay(d).slice(0,7));
+}
+$('finance-prev').onclick=()=>shiftFinanceMonth(-1);
+$('finance-next').onclick=()=>shiftFinanceMonth(1);
+$('finance-current').onclick=()=>goFinanceMonth(today().slice(0,7));
+$('finance-period-toggle').onclick=()=>{
+ if(!$('finance-custom').hidden){closeFinanceCustom();return}
+ $('finance-range-start').value=$('finance-from').value;$('finance-range-end').value=$('finance-to').value;
+ $('finance-custom').hidden=false;$('finance-period-toggle').setAttribute('aria-expanded','true');$('finance-range-error').hidden=true;
+};
+$('finance-custom').onsubmit=e=>{
+ e.preventDefault();const from=$('finance-range-start').value,to=$('finance-range-end').value;
+ if(!from||!to||from>to){$('finance-range-error').textContent='A data final precisa ser igual ou posterior à inicial.';$('finance-range-error').hidden=false;return}
+ $('finance-month').value='';$('finance-from').value=from;$('finance-to').value=to;closeFinanceCustom();return loadFinance();
+};
+function syncFinancePro(){document.querySelectorAll('[data-finance-pro]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.financePro===$('finance-pro').value)))}
+$('finance-pro').onchange=()=>{syncFinancePro();if(financeLoaded)renderFinance();else return loadFinance()};
+document.querySelectorAll('[data-finance-pro]').forEach(b=>b.onclick=()=>{if(role!=='superadmin')return;$('finance-pro').value=b.dataset.financePro;return $('finance-pro').onchange()});
+$('finance-refresh').onclick=loadFinance;
 const totalRows=rows=>rows.reduce((s,r)=>s+Math.round(Number(r.valor)*100),0)/100;
+const attendanceLabel=n=>n+' '+(n===1?'atendimento':'atendimentos');
 function renderFinance(){
  if(!role||!financeLoaded)return;
- const p=professional||$('finance-pro').value,rows=financeRows.filter(r=>!p||r.profissional===p);
- const summary=(role==='superadmin'?PROS:[]).map(pro=>{const own=financeRows.filter(r=>r.profissional===pro);return '<div><small>'+esc(pro)+'</small><b>'+esc(money(totalRows(own)))+'</b><small>'+own.length+' atendimento(s)</small></div>'}).join('');
- $('finance-results').innerHTML='<div class="finance-stats admin-stats"><div><small>'+(p?'Total da profissional':'Total recebido')+'</small><b>'+esc(money(totalRows(rows)))+'</b><small>'+rows.length+' atendimento(s)</small></div>'+summary+'</div><h3 class="finance-heading">Recebimentos detalhados</h3>'+(rows.length?'<div class="finance-table"><table><thead><tr><th>Recebido em</th><th>Cliente / serviço</th><th>Profissional</th><th>Pagamento</th><th>Valor</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+fmtDay(dayLocal(r.recebido_em))+'</td><td><b>'+esc(r.espaco_agendamentos?.nome||'')+'</b><br>'+esc(r.espaco_agendamentos?.servico||'')+'</td><td>'+esc(r.profissional)+'</td><td>'+esc(r.forma_pagamento)+'</td><td>'+esc(money(r.valor))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="loading">Nenhum recebimento registrado neste período.</p>');
+ const p=professional||$('finance-pro').value,rows=financeRows.filter(r=>!p||r.profissional===p),total=totalRows(rows);
+ syncFinancePro();
+ const summary=role==='superadmin'&&!p?'<section class="finance-by-pro"><div class="finance-section-head"><h3>Por profissional</h3></div><div class="finance-pro-cards">'+PROS.map((pro,i)=>{
+  const own=rows.filter(r=>r.profissional===pro),val=totalRows(own),share=total>0?Math.max(0,Math.min(100,val/total*100)):0;
+  return '<article class="finance-pro-card pro-'+i+'"><div class="finance-pro-name"><span class="finance-pro-avatar" aria-hidden="true">'+esc(pro[0])+'</span><strong>'+esc(pro.split(' ')[0])+'</strong></div><b>'+esc(money(val))+'</b><small>'+attendanceLabel(own.length)+'</small><div class="finance-share" aria-label="'+Math.round(share)+'% do total"><span style="width:'+share.toFixed(2)+'%"></span></div></article>';
+ }).join('')+'</div></section>':'';
+ $('finance-results').innerHTML='<section class="finance-total-card"><div class="finance-total-top"><span>Total recebido</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></svg></div><strong class="finance-total-value">'+esc(money(total))+'</strong><div class="finance-total-meta"><div><small>Atendimentos</small><b>'+rows.length+'</b></div><div><small>Recebimento médio</small><b>'+esc(money(rows.length?total/rows.length:0))+'</b></div></div></section>'+summary;
+ const methods=new Map();
+ for(const r of rows){const method=r.forma_pagamento||'Não informado';if(!methods.has(method))methods.set(method,[]);methods.get(method).push(r)}
+ const payment=rows.length?'<section class="finance-payment-card"><div class="finance-section-head"><h3>Formas de pagamento</h3></div>'+[...methods.entries()].map(([method,items])=>{
+  const amount=totalRows(items),share=total>0?Math.max(0,Math.min(100,amount/total*100)):0;
+  return '<div class="finance-payment-row"><div><span>'+esc(method)+'</span><strong>'+esc(money(amount))+'</strong></div><div class="finance-share"><span style="width:'+share.toFixed(2)+'%"></span></div></div>'
+ }).join('')+'</section>':'';
+ const detail=rows.length?'<div class="finance-receipt-list">'+rows.slice().reverse().map(r=>{
+  const a=r.espaco_agendamentos||{};
+  return '<article class="finance-receipt"><div class="finance-receipt-main"><b>'+esc(a.nome||'Cliente')+'</b><span>'+esc(a.servico||'Atendimento')+'</span><small>'+esc(r.profissional)+' · '+esc(r.forma_pagamento||'Não informado')+'</small></div><div class="finance-receipt-value"><strong>'+esc(money(r.valor))+'</strong><small>'+fmtDay(dayLocal(r.recebido_em))+'</small></div></article>'
+ }).join('')+'</div>':'<div class="finance-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3zm3 5h8m-8 4h8m-8 4h4"/></svg><b>Nenhum recebimento</b><p>Não há atendimentos concluídos com recebimento registrado neste período.</p></div>';
+ $('finance-details').innerHTML=payment+'<section class="finance-history"><div class="finance-section-head"><h3>Recebimentos</h3><span>'+rows.length+'</span></div>'+detail+'</section>';
  $('report-buttons').hidden=role!=='superadmin';
+ $('finance-individual-pdfs').hidden=!!p;
+ $('finance-pdf-title').textContent=p?'Baixar PDF · '+p.split(' ')[0]:'Baixar relatório geral';
 }
 async function loadFinance(){
  if(!role)return;const run=++financeRun,from=$('finance-from').value,to=$('finance-to').value;financeLoaded=null;$('report-buttons').hidden=true;
+ updateFinancePeriod();syncFinancePro();$('finance-details').replaceChildren();
  if(!from||!to||from>to){$('finance-results').innerHTML='<p class="notice">Escolha um período de datas válido.</p>';return}
- const end=new Date(to+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+1);$('finance-results').innerHTML='<p class="loading">Consultando recebimentos…</p>';
- try{const rows=await allRows('espaco_recebimentos',{select:'agendamento_id,profissional,valor,recebido_em,forma_pagamento,espaco_agendamentos(nome,servico,inicio,duracao_min)',and:'(recebido_em.gte.'+from+'T00:00:00-03:00,recebido_em.lt.'+end.toISOString().slice(0,10)+'T00:00:00-03:00)',order:'recebido_em.asc,agendamento_id.asc'});if(run!==financeRun)return;financeRows=professional?rows.filter(r=>r.profissional===professional):rows;financeLoaded={from,to};renderFinance()}catch(e){if(run===financeRun)$('finance-results').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
+ const end=calendarDate(to);end.setUTCDate(end.getUTCDate()+1);$('finance-results').innerHTML='<p class="loading">Consultando recebimentos…</p>';
+ try{const rows=await allRows('espaco_recebimentos',{select:'agendamento_id,profissional,valor,recebido_em,forma_pagamento,espaco_agendamentos(nome,servico,inicio,duracao_min)',and:'(recebido_em.gte.'+from+'T00:00:00-03:00,recebido_em.lt.'+isoDay(end)+'T00:00:00-03:00)',order:'recebido_em.asc,agendamento_id.asc'});if(run!==financeRun)return;financeRows=professional?rows.filter(r=>r.profissional===professional):rows;financeLoaded={from,to};renderFinance()}catch(e){if(run===financeRun)$('finance-results').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
 }
 function downloadFinance(pro){
  if(role!=='superadmin'||!financeLoaded)return;
