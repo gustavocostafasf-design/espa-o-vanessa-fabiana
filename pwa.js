@@ -30,3 +30,35 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;if(button)button.
  for(const event of ['touchstart','touchmove'])document.addEventListener(event,e=>{if(installed()&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
  document.addEventListener('wheel',e=>{if(installed()&&e.ctrlKey&&e.cancelable)e.preventDefault()},{passive:false});
 })();
+
+// Stop the iOS rubber-band at the screen edges, including older WebKit versions
+// where CSS overscroll-behavior by itself does not reliably stop viewport bounce.
+(function(){
+ const root=document.documentElement;
+ let startX=0,startY=0,lastY=0,axis='',path=[];
+ function active(){return root.classList.contains('vf-installed')}
+ function reset(){axis='';path=[]}
+ document.addEventListener('touchstart',e=>{
+  reset();if(!active()||e.touches.length!==1)return;
+  const t=e.touches[0];startX=t.clientX;startY=lastY=t.clientY;
+  path=e.composedPath();
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!active()||!path.length||e.touches.length!==1||!e.cancelable)return;
+  const t=e.touches[0],dx=t.clientX-startX,dy=t.clientY-startY,delta=t.clientY-lastY;lastY=t.clientY;
+  if(!axis){if(Math.max(Math.abs(dx),Math.abs(dy))<5)return;axis=Math.abs(dx)>Math.abs(dy)?'x':'y'}
+  // Do not block horizontal calendar swipes, gallery navigation or input controls.
+  if(axis!=='y'||!delta||path.some(el=>el instanceof Element&&el.matches('input,select,textarea,[contenteditable="true"]')))return;
+  for(const el of path){
+   if(!(el instanceof Element)||el===document.body||el===root)continue;
+   const overflow=getComputedStyle(el).overflowY;
+   if(!/^(auto|scroll|overlay)$/.test(overflow))continue;
+   const max=el.scrollHeight-el.clientHeight;
+   if(max>1&&((delta>0&&el.scrollTop>0.5)||(delta<0&&el.scrollTop<max-0.5)))return;
+  }
+  // Gesture would travel beyond the content rather than scroll it.
+  e.preventDefault();
+ },{passive:false});
+ document.addEventListener('touchend',reset,{passive:true});
+ document.addEventListener('touchcancel',reset,{passive:true});
+})();
