@@ -1,5 +1,5 @@
 'use strict';
-const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v9';
+const API='https://oposzcwhxiuglavwaqza.supabase.co/functions/v1/espaco-agenda-v10';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'Consultar valor':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -13,7 +13,7 @@ async function api(action,fields={}){
 }
 function serviceCard(s){return '<article class="service"><img src="assets/'+esc(s.id==='sobrancelha'||/sobrancelha/i.test(s.nome)?'sobrancelhas.webp':s.foto)+'" alt="" loading="lazy"><div><h3>'+esc(s.nome)+'</h3><p>'+esc(s.profissional)+' · '+s.duracao_min+' min</p><p class="price">'+money(s.preco)+'</p></div><button data-book="'+esc(s.id)+'">Agendar →</button></article>'}
 function renderCatalog(){const list=catalog.filter(s=>filter==='all'||s.profissional.startsWith(filter));$('#service-count').textContent=list.length+' serviços';$('#catalog').innerHTML=list.map(serviceCard).join('')||'<p class="loading">Nenhum serviço disponível.</p>'}
-async function loadCatalog(){try{const data=await api('catalog');catalog=data.services;renderCatalog()}catch(e){$('#catalog').innerHTML='<p class="notice">'+esc(e.message)+'</p><button class="secondary" id="retry-catalog">Tentar novamente</button>';$('#retry-catalog').onclick=loadCatalog}}
+async function loadCatalog(){try{const data=await api('catalog');catalog=data.services;window.VFLoyalty=data.loyalty;window.dispatchEvent(new Event("vf-catalog-loaded"));renderCatalog()}catch(e){$('#catalog').innerHTML='<p class="notice">'+esc(e.message)+'</p><button class="secondary" id="retry-catalog">Tentar novamente</button>';$('#retry-catalog').onclick=loadCatalog}}
 $$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderCatalog()});
 function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 const dObj=s=>new Date(s+'T12:00:00Z');
@@ -76,7 +76,7 @@ function renderSlots(err=''){
  const available=schedule.filter(x=>x.status==='available').length;
  const buttons=items=>items.map(x=>'<button type="button" class="slot-tile '+esc(x.status)+(x.time===time?' selected':'')+'" data-time="'+esc(x.time)+'" aria-label="'+esc(x.time+', '+labels[x.status])+'" aria-pressed="'+(time===x.time)+'"'+(x.status==='available'?'':' disabled')+'><b>'+esc(x.time)+'</b><small>'+esc(labels[x.status])+'</small></button>').join('');
  const morning=schedule.filter(x=>x.time<'13:00'),afternoon=schedule.filter(x=>x.time>='13:00');
- el.innerHTML='<p class="slot-count">'+(available?available+(available===1?' horário disponível':' horários disponíveis'):'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')
+ el.innerHTML='<p class="slot-count">'+(available?available+(available===1?' horário disponível':' horários disponíveis'):'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')+'<button type="button" class="secondary vf24-wait-button" id="join-wait">Entrar na lista de espera</button>'
 }
 async function chooseDate(d,{keepNotice=false}={}){
  if(!inRange(d)||!isOpen(d))return;date=d;month=d.slice(0,7);time='';schedule=[];loadingSlots=true;refreshing=false;if(!keepNotice)slotMessage='';
@@ -93,7 +93,7 @@ async function refreshSlots(manual=false){
 }
 setInterval(()=>{if(!document.hidden)refreshSlots()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSlots()});window.addEventListener('focus',()=>refreshSlots());
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.choice){service=catalog.find(s=>s.id===b.dataset.choice);draw()}else if(b.dataset.date)chooseDate(b.dataset.date);else if(b.id==='prev-month')shiftMonth(-1);else if(b.id==='next-month')shiftMonth(1)});
-$('#slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='retry-slots'){chooseDate(date);return}if(!schedule.some(x=>x.time===b.dataset.time&&x.status==='available'))return;time=b.dataset.time;slotMessage='';renderSlots();$('#slots').querySelector('[data-time="'+time+'"]')?.focus({preventScroll:true})});
+$('#slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='retry-slots'){chooseDate(date);return}if(b.id==='join-wait'){window.VFReservations?.wait(service,date);return}if(!schedule.some(x=>x.time===b.dataset.time&&x.status==='available'))return;time=b.dataset.time;slotMessage='';renderSlots();$('#slots').querySelector('[data-time="'+time+'"]')?.focus({preventScroll:true})});
 $('#slot-close').onclick=()=>slotsModal.close();$('#slot-refresh').onclick=()=>refreshSlots(true);
 slotsModal.addEventListener('close',()=>{if(slotsModal.open)return;++loadToken;loadingSlots=false;refreshing=false});
 slotConfirm.onclick=()=>{if(!schedule.some(x=>x.time===time&&x.status==='available'))return;slotsModal.close();step=2;draw();body.scrollTop=0};
@@ -108,8 +108,8 @@ async function submitBooking(){
  busy=true;next.disabled=true;back.disabled=true;next.textContent='Confirmando…';
  try{
   const result=await api('book',{service_id:service.id,date,time,name,phone:digits,whatsapp_opt_in:true,guest:true});
-  window.VFPreferences?.saveContact(name,digits);
-  step=3;busy=false;draw();body.innerHTML='<div class="success"><div class="tick">✓</div><h2>Horário solicitado!</h2><p>Aguarde a confirmação de '+esc(service.profissional)+' pelo WhatsApp informado.</p><div class="summary"><p><b>'+esc(service.nome)+'</b></p><p>'+esc(showDate(date))+' às '+esc(time)+'</p><p>Protocolo: '+esc(result.id.slice(0,8).toUpperCase())+'</p></div></div>';body.scrollTop=0
+  window.VFPreferences?.saveContact(name,digits);window.VFReservations?.record(result.code);
+  step=3;busy=false;draw();body.innerHTML='<div class="success"><div class="tick">✓</div><h2>Horário solicitado!</h2><p>Aguarde a confirmação de '+esc(service.profissional)+' pelo WhatsApp informado.</p><div class="summary"><p><b>'+esc(service.nome)+'</b></p><p>'+esc(showDate(date))+' às '+esc(time)+'</p><p>Protocolo: '+esc(result.id.slice(0,8).toUpperCase())+'</p></div></div>';if(result.code)window.VFReservations?.success(body,result.code);body.scrollTop=0
  }catch(e){
   if(e.status===409){step=1;busy=false;slotMessage='Este horário não está mais disponível. Escolha outro.';draw();await chooseDate(date,{keepNotice:true})}
   else{$('#book-error').innerHTML='<p class="notice">'+esc(e.message)+'</p>';next.disabled=false;next.textContent='Solicitar agendamento'}
@@ -121,6 +121,4 @@ $('#gallery').innerHTML=galleryPhotos.slice(1).map(p=>'<button data-photo="'+p+'
 document.addEventListener('click',e=>{const b=e.target.closest('[data-photo]');if(b)openPhoto(b.dataset.photo)});$('#light-prev').onclick=()=>movePhoto(-1);$('#light-next').onclick=()=>movePhoto(1);$('#lightbox .close').onclick=()=>light.close();$('#gallery-prev').onclick=()=>$('#gallery').scrollBy({left:-250,behavior:'smooth'});$('#gallery-next').onclick=()=>$('#gallery').scrollBy({left:250,behavior:'smooth'});light.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')movePhoto(-1);if(e.key==='ArrowRight')movePhoto(1)});
 if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.06});$$('.gallery-section,.side-card').forEach(el=>{el.classList.add('reveal');obs.observe(el)})}
 loadCatalog();
-
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let scheduled=false;const motion=()=>{scheduled=false;const hero=document.querySelector('.photo-grid'),gallery=document.querySelector('.gallery');const y=hero.getBoundingClientRect().top;hero.style.setProperty('--photo-shift',Math.max(-5,Math.min(5,-y*.025))+'px');const gy=gallery.getBoundingClientRect().top;gallery.style.setProperty('--gallery-shift',Math.max(-5,Math.min(5,(innerHeight*.5-gy)*.025))+'px')};addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(motion)}},{passive:true});motion()}
 
