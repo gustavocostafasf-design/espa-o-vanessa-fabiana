@@ -17,24 +17,24 @@ function setup(){
 }
 let manualRows=[],manualId=null,manualCode=null,slotRun=0;
 const mf=el('manual-form'),md=el('manual-dialog'),mSubmit=mf.querySelector('[type=submit]');
-function fillManualServices(){setOptions(mf.elements.service,manualRows.filter(s=>s.profissional===(professional||mf.elements.pro.value)));mf.elements.time.innerHTML='<option value="">Selecione o serviço e a data</option>';mf.elements.time.disabled=true;mSubmit.disabled=true}
+function fillManualServices(){++slotRun;setOptions(mf.elements.service,manualRows.filter(s=>s.profissional===(professional||mf.elements.pro.value)));mf.elements.time.innerHTML='<option value="">Selecione o serviço e a data</option>';mf.elements.time.disabled=true;mSubmit.disabled=true}
 async function openManual(a=null){
  manualId=a?.id||null;manualCode=null;mf.reset();const editing=!!a;el('manual-title').textContent=editing?'Reagendar atendimento':'Novo agendamento';el('manual-client-fields').hidden=editing;el('manual-reschedule-info').hidden=!editing;
  [...el('manual-client-fields').querySelectorAll('input,select')].forEach(x=>x.disabled=editing);
- mf.elements.date.min=today();mf.elements.date.max=todayEnd();mf.elements.date.value=el('day').value>=today()?el('day').value:today();
+ mf.elements.date.min=today();mf.elements.date.max=todayEnd();mf.elements.date.value=a&&dayLocal(a.inicio)>=today()?dayLocal(a.inicio):el('day').value>=today()?el('day').value:today();
  mf.elements.pro.value=professional||el('professional').value||PROS[0];mf.elements.time.innerHTML='<option value="">Consultando…</option>';mf.elements.time.disabled=true;mSubmit.disabled=true;
  say('manual-msg','');md.showModal();
- try{if(a){el('manual-reschedule-info').textContent=a.nome+' · '+a.servico+' · '+a.profissional;manualCode=(await apiStaff('staff_code',{id:a.id})).code;await loadManualSlots()}else{manualRows=await allRows('espaco_servicos',{select:'id,nome,profissional,duracao_min,preco',ativo:'eq.true',order:'ordem.asc'});fillManualServices()}}catch(e){say('manual-msg',e.message)}
+ try{if(a){el('manual-reschedule-info').textContent=a.nome+' · '+a.servico+' · '+a.profissional;manualCode=(await apiStaff('staff_code',{id:a.id})).code;if(!md.open||manualId!==a.id)return;await loadManualSlots();if(md.open)window.VFControls.open(mf.elements.date)}else{manualRows=await allRows('espaco_servicos',{select:'id,nome,profissional,duracao_min,preco',ativo:'eq.true',order:'ordem.asc'});fillManualServices()}}catch(e){say('manual-msg',e.message)}
 }
 el('new-manual').onclick=()=>openManual();
 el('manual-close').onclick=()=>md.close();md.addEventListener('close',()=>{++slotRun;manualId=null;manualCode=null});
-mf.elements.pro.onchange=fillManualServices;mf.elements.service.onchange=loadManualSlots;mf.elements.date.onchange=loadManualSlots;
+mf.elements.pro.onchange=fillManualServices;mf.elements.service.onchange=()=>{loadManualSlots();if(mf.elements.service.value)window.VFControls.open(mf.elements.date)};mf.elements.date.onchange=()=>loadManualSlots(true);
 mf.elements.time.onchange=()=>{mSubmit.disabled=!mf.elements.time.value};
-async function loadManualSlots(){
- const run=++slotRun,date=mf.elements.date.value,service=mf.elements.service.value;mf.elements.time.disabled=true;mSubmit.disabled=true;
- if(!date||(!manualId&&!service))return;say('manual-msg','Consultando horários…');
+async function loadManualSlots(autoOpen=false){
+ const run=++slotRun,date=mf.elements.date.value,service=mf.elements.service.value;mf.elements.time.disabled=true;mf.elements.time.value='';mSubmit.disabled=true;
+ if(!date||(!manualId&&!service)||(manualId&&!manualCode))return;say('manual-msg','Consultando horários…');
  try{const r=manualId?await apiStaff('manage_availability',{code:manualCode,date}):await apiStaff('staff_availability',{service_id:service,date});if(run!==slotRun||!md.open)return;
- mf.elements.time.innerHTML='<option value="">Selecione</option>'+r.schedule.map(x=>'<option value="'+x.time+'" '+(x.status==='available'?'':'disabled')+'>'+x.time+' · '+({available:'Disponível',occupied:'Ocupado',past:'Encerrado',unavailable:'Bloqueado'})[x.status]+'</option>').join('');mf.elements.time.disabled=false;say('manual-msg',r.slots.length?'':'Nenhum horário disponível.')}
+ mf.elements.time.innerHTML='<option value="">Selecione</option>'+r.schedule.map(x=>'<option value="'+x.time+'" '+(x.status==='available'?'':'disabled')+'>'+x.time+' · '+({available:'Disponível',occupied:'Ocupado',past:'Encerrado',unavailable:'Bloqueado'})[x.status]+'</option>').join('');mf.elements.time.disabled=false;say('manual-msg',r.slots.length?'':'Nenhum horário disponível.');window.VFControls.sync();if(autoOpen&&md.open)window.VFControls.open(mf.elements.time)}
  catch(e){if(run===slotRun)say('manual-msg',e.message)}
 }
 mf.onsubmit=async e=>{e.preventDefault();mSubmit.disabled=true;const d=mf.elements.date.value;try{
@@ -48,9 +48,9 @@ async function action(b){
  if(act==='reschedule'){openManual(a);return}
  b.disabled=true;
  try{
- if(act==='code'){const result=await apiStaff('staff_code',{id:a.id});message('admin-msg','Código privado da reserva: '+result.code);const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copiar código';copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.code);copy.textContent='Copiado!'}catch{prompt('Copie o código:',result.code)}};el('admin-msg').append(copy);return}
+ if(act==='code'){const result=await apiStaff('staff_code',{id:a.id});message('admin-msg','Código privado da reserva: '+result.code);const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copiar código';copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.code);copy.textContent='Copiado!'}catch{window.VFControls.showText('Código privado da reserva',result.code)}};el('admin-msg').append(copy);return}
  if(act==='remind'){const result=await apiStaff('staff_reminder',{id:a.id});const url=phoneLink(a.telefone,'Olá, '+a.nome.split(' ')[0]+'! ✅\nLembrete do seu horário no *Espaço Vanessa & Fabiana*.\n\n*Serviço:* '+a.servico+'\n*Profissional:* '+a.profissional+'\n*Data e horário:* '+dateTime(a.inicio)+'\n📍 Rua Claudomiro Costa Pinto, 545 — Senhora Aparecida, Luz-MG.\n*Código privado:* '+result.code+'\nSe precisar alterar, use Meus agendamentos. Esperamos você! 💅');message('admin-msg','Mensagem pronta. Envie pelo WhatsApp.');makeLink('admin-msg',url,'Abrir conversa');location.assign(url);return}
- if(act==='start'||act==='noshow'){if(!confirm(act==='start'?'Iniciar o atendimento desta cliente?':'Registrar que a cliente não compareceu? O horário será encerrado, sem recebimento.'))return;await apiStaff(act==='start'?'staff_start':'staff_no_show',{id:a.id});financeLoaded=null;message('admin-msg',act==='start'?'Atendimento iniciado.':'Não comparecimento registrado.');await loadAppointments()}
+ if(act==='start'||act==='noshow'){if(!await window.VFControls.confirm(act==='start'?'Iniciar o atendimento desta cliente?':'Registrar que a cliente não compareceu? O horário será encerrado, sem recebimento.'))return;await apiStaff(act==='start'?'staff_start':'staff_no_show',{id:a.id});financeLoaded=null;message('admin-msg',act==='start'?'Atendimento iniciado.':'Não comparecimento registrado.');await loadAppointments()}
  }catch(e){message('admin-msg',e.message)}finally{b.disabled=false}
 }
 let intervalRun=0;
@@ -66,10 +66,10 @@ async function settings(){
 }
 el('day-block-shortcut').onclick=async()=>{intervalForm.elements.date.value=el('day').value;await switchTab('security');el('interval-settings').scrollIntoView({block:'start',behavior:'smooth'})};
 intervalForm.onsubmit=async e=>{e.preventDefault();const f=e.target,p=professional||f.elements.pro.value,d=f.elements.date.value,start=f.elements.start.value,end=f.elements.end.value,b=f.querySelector('button');if(!d||!start||!end||start>=end||Date.parse(dt(d,end))<=Date.now()){say('interval-msg','Informe um intervalo futuro com término após o início.');return}
- if(!confirm('Bloquear este intervalo? Os agendamentos já realizados serão preservados.'))return;b.disabled=true;
+ if(!await window.VFControls.confirm('Bloquear este intervalo? Os agendamentos já realizados serão preservados.'))return;b.disabled=true;
  try{await request('/rest/v1/espaco_intervalos',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({profissional:p,inicio:dt(d,start),fim:dt(d,end),motivo:f.elements.reason.value.trim()})});say('interval-msg','Intervalo bloqueado.');f.elements.reason.value='';calendarKey='';await settings()}catch(e){say('interval-msg',e.message)}finally{b.disabled=false}
 };
-el('interval-list').onclick=async e=>{const b=e.target.closest('[data-remove-interval]');if(!b||!confirm('Liberar este horário?'))return;b.disabled=true;try{const rows=await request('/rest/v1/espaco_intervalos?'+q({id:'eq.'+b.dataset.removeInterval}),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!rows.length)throw Error('Sem permissão ou bloqueio não encontrado.');say('interval-msg','Horário liberado.');calendarKey='';await settings()}catch(e){say('interval-msg',e.message);b.disabled=false}};
+el('interval-list').onclick=async e=>{const b=e.target.closest('[data-remove-interval]');if(!b||!await window.VFControls.confirm('Liberar este horário?'))return;b.disabled=true;try{const rows=await request('/rest/v1/espaco_intervalos?'+q({id:'eq.'+b.dataset.removeInterval}),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!rows.length)throw Error('Sem permissão ou bloqueio não encontrado.');say('interval-msg','Horário liberado.');calendarKey='';await settings()}catch(e){say('interval-msg',e.message);b.disabled=false}};
 el('loyalty-form').onsubmit=async e=>{e.preventDefault();if(!staffOnly())return;const f=e.target,b=f.querySelector('[type=submit]'),reward=f.elements.reward.value.trim();if(f.elements.active.checked&&reward.length<3){say('loyalty-msg','Informe o benefício antes de ativar.');return}b.disabled=true;try{const rows=await request('/rest/v1/espaco_fidelidade_config?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({ativo:f.elements.active.checked,meta:Number(f.elements.goal.value),beneficio:reward})});if(!rows.length)throw Error('Sem autorização.');say('loyalty-msg','Programa atualizado.')}catch(e){say('loyalty-msg',e.message)}finally{b.disabled=false}};
 let waitRows=[],dayRun=0;
 async function day(d,p){
@@ -83,7 +83,7 @@ async function day(d,p){
 el('refresh-wait').onclick=()=>day(el('day').value,professional||el('professional').value);
 el('wait-staff-list').onclick=async e=>{const b=e.target.closest('[data-waitact]'),r=b&&waitRows.find(x=>x.id===b.dataset.waitid);if(!r)return;b.disabled=true;try{
  if(b.dataset.waitact==='notify'){const result=await apiStaff('staff_availability',{service_id:r.servico_id,date:r.dia});const avail=result.slots.filter(t=>r.preferencia==='Qualquer horário'||(r.preferencia==='Manhã'?t<'13:00':t>='13:00'));if(!avail.length){say('wait-staff-msg','Ainda não há vagas correspondentes à preferência da cliente.');return}const url=phoneLink(r.telefone,'Olá, '+r.nome.split(' ')[0]+'! 💅 Abriu um horário para '+r.servico+' com '+r.profissional+' em '+fmtDay(r.dia)+' às '+avail.join(', ')+'. Quer agendar? A vaga depende da disponibilidade no momento da reserva.');say('wait-staff-msg','Mensagem pronta. Após enviar, marque como contatada.');makeLink('wait-staff-msg',url,'Abrir WhatsApp');location.assign(url);return}
- if(b.dataset.waitact==='close'&&!confirm('Encerrar esta solicitação de lista de espera?'))return;const rows=await request('/rest/v1/espaco_espera?'+q({id:'eq.'+r.id}),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({estado:b.dataset.waitact==='close'?'encerrado':'contatado'})});if(!rows.length)throw Error('Sem autorização.');say('wait-staff-msg','Lista atualizada.');await day(el('day').value,professional||el('professional').value)
+ if(b.dataset.waitact==='close'&&!await window.VFControls.confirm('Encerrar esta solicitação de lista de espera?'))return;const rows=await request('/rest/v1/espaco_espera?'+q({id:'eq.'+r.id}),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({estado:b.dataset.waitact==='close'?'encerrado':'contatado'})});if(!rows.length)throw Error('Sem autorização.');say('wait-staff-msg','Lista atualizada.');await day(el('day').value,professional||el('professional').value)
  }catch(e){say('wait-staff-msg',e.message)}finally{b.disabled=false}};
 let currentClient=null,clientSeq=0;
 async function client(c){
@@ -95,7 +95,7 @@ el('client-note-form').onsubmit=async e=>{e.preventDefault();const c=currentClie
 async function points(c,run=clientSeq){
  const box=el('client-points');box.innerHTML='<p class="loading">Consultando fidelidade…</p>';try{const r=await apiStaff('staff_loyalty',{client_id:c.id});if(run!==clientSeq)return;const cfg=r.config,progress=Math.min(100,(r.points/Math.max(1,cfg.meta))*100);
  box.innerHTML='<h3>Fidelidade</h3><div class="vf24-loyalty"><b>'+r.points+' / '+cfg.meta+' pontos</b><div class="finance-share"><span style="width:'+progress+'%"></span></div><small>'+r.visits+' atendimentos concluídos · '+(cfg.ativo?esc(cfg.beneficio):'Programa aguardando ativação')+'</small></div>'+(cfg.ativo&&r.points>=cfg.meta?'<button class="primary" id="redeem-loyalty">Registrar resgate</button>':'')+(r.redemptions?.length?'<p class="muted">'+r.redemptions.length+' benefício(s) já resgatado(s).</p>':'');
- const b=el('redeem-loyalty');if(b)b.onclick=async()=>{if(!confirm('Registrar o resgate do benefício '+cfg.beneficio+'? Serão utilizados '+cfg.meta+' pontos.'))return;b.disabled=true;try{await apiStaff('staff_loyalty',{client_id:c.id,redeem:true});await points(c,run)}catch(e){b.disabled=false;box.append(document.createTextNode(e.message))}}
+ const b=el('redeem-loyalty');if(b)b.onclick=async()=>{if(!await window.VFControls.confirm('Registrar o resgate do benefício '+cfg.beneficio+'? Serão utilizados '+cfg.meta+' pontos.'))return;b.disabled=true;try{await apiStaff('staff_loyalty',{client_id:c.id,redeem:true});await points(c,run)}catch(e){b.disabled=false;box.append(document.createTextNode(e.message))}}
  }catch(e){if(run===clientSeq)box.textContent=e.message}
 }
 let financeToken=0,lastExpenseRows=[],lastFinance=null;
@@ -104,7 +104,7 @@ el('expense-toggle').onclick=()=>{ef.hidden=!ef.hidden;if(!ef.hidden){ef.element
 ef.onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');if(!f.elements.date.value||Number(f.elements.amount.value)<=0)return;b.disabled=true;
  try{await request('/rest/v1/espaco_despesas',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({profissional:professional||f.elements.pro.value,descricao:f.elements.description.value.trim(),categoria:f.elements.category.value,valor:Number(f.elements.amount.value),dia:f.elements.date.value})});say('expense-msg','Despesa registrada.');f.reset();f.hidden=true;await loadFinance()}catch(e){say('expense-msg',e.message)}finally{b.disabled=false}
 };
-el('expense-list').onclick=async e=>{const b=e.target.closest('[data-delete-expense]');if(!b||!confirm('Excluir esta despesa registrada?'))return;b.disabled=true;try{const rows=await request('/rest/v1/espaco_despesas?'+q({id:'eq.'+b.dataset.deleteExpense}),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!rows.length)throw Error('Sem permissão ou despesa não localizada.');say('expense-msg','Despesa removida.');await loadFinance()}catch(e){say('expense-msg',e.message);b.disabled=false}};
+el('expense-list').onclick=async e=>{const b=e.target.closest('[data-delete-expense]');if(!b||!await window.VFControls.confirm('Excluir esta despesa registrada?'))return;b.disabled=true;try{const rows=await request('/rest/v1/espaco_despesas?'+q({id:'eq.'+b.dataset.deleteExpense}),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!rows.length)throw Error('Sem permissão ou despesa não localizada.');say('expense-msg','Despesa removida.');await loadFinance()}catch(e){say('expense-msg',e.message);b.disabled=false}};
 function sum(rows){return rows.reduce((s,x)=>s+Math.round(Number(x.valor)*100),0)/100}
 function occupancy(appointments,days,intervals,from,to,pro){
  const list=pro?[pro]:PROS;let capacity=0;
@@ -152,5 +152,5 @@ async function finance(rows,p,period){
  '<section class="vf24-card"><h3>Serviços com maior receita</h3>'+(top.length?top.map(([n,v])=>'<article class="vf24-list-row"><b>'+esc(n)+'</b><strong>'+esc(money(v))+'</strong></article>').join(''):'<p class="muted">Sem recebimentos neste período.</p>')+'</section>'
  }catch(e){if(run===financeToken)el('vf24-indicators').innerHTML='<p class="notice">'+esc(e.message)+'</p>'}
 }
-window.VFStaff={setup,action,withCode,settings,day,client,finance};
+window.VFStaff={openManual,setup,action,withCode,settings,day,client,finance};
 })();

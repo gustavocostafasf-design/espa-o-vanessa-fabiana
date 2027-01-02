@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'Consultar valor':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const galleryPhotos=['profissionais.webp','unhas-principal.webp','cabelos-balayage.webp','unhas-decoradas.webp','cabelos-loiros.webp','unhas-francesinha.webp','cabelos-ondas.webp','unhas-delicadas.webp','cabelos-morenos.webp','cabelos-ruivos.webp','unhas-galeria.webp'];
+let rescheduling=null;
 let catalog=[],filter='all',step=0,service=null,date='',time='',month='',schedule=[],name='',phone='',optin=false,busy=false,loadingSlots=false,refreshing=false,loadToken=0,slotMessage='';
 const modal=$('#booking'),body=$('#booking-body'),next=$('#next'),back=$('#back'),slotsModal=$('#slot-popup'),slotConfirm=$('#slot-confirm');
 async function api(action,fields={}){
@@ -48,15 +49,28 @@ function renderDateStep(){
  card.addEventListener('touchend',e=>{if(!origin||e.touches.length)return;const point=e.changedTouches[0],dx=point.clientX-origin.x,dy=point.clientY-origin.y;origin=null;if(Math.abs(dx)>45&&Math.abs(dx)>1.4*Math.abs(dy)){swipedAt=Date.now();if(e.cancelable)e.preventDefault();shiftMonth(dx<0?1:-1);card.animate?.([{opacity:.65,transform:'translateX('+(dx<0?'10':'-10')+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:170,easing:'ease-out'})}},{passive:false});
  card.addEventListener('click',e=>{if(Date.now()-swipedAt<350){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-function start(s=null){if(busy)return;service=s;step=s?1:0;date='';time='';month=today().slice(0,7);schedule=[];name='';phone='';const remembered=window.VFPreferences?.contact();if(remembered){name=remembered.name;phone=remembered.phone}optin=false;slotMessage='';loadingSlots=false;refreshing=false;++loadToken;if(!modal.open)modal.showModal();draw()}
+function start(s=null){if(busy)return;rescheduling=null;service=s;step=s?1:0;date='';time='';month=today().slice(0,7);schedule=[];name='';phone='';const remembered=window.VFPreferences?.contact();if(remembered){name=remembered.name;phone=remembered.phone}optin=false;slotMessage='';loadingSlots=false;refreshing=false;++loadToken;if(!modal.open)modal.showModal();draw()}
+function startReschedule(code,booking,onDone){
+ if(busy||!booking?.can_change)return;
+ rescheduling={code,onDone};service={id:booking.service_id,nome:booking.service,profissional:booking.professional,duracao_min:booking.duration,preco:booking.price};
+ step=1;date='';time='';const oldDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(booking.start));
+ month=(inRange(oldDay)?oldDay:today()).slice(0,7);schedule=[];slotMessage='';loadingSlots=false;refreshing=false;++loadToken;
+ if(!modal.open)modal.showModal();draw();body.scrollTop=0;
+}
+window.VFBooking={reschedule:startReschedule};
+function availability(d){return rescheduling?api('manage_availability',{code:rescheduling.code,date:d}):api('availability',{service_id:service.id,date:d})}
 function draw(){
- const titles=['Escolha um serviço','Escolha uma data','Seus dados','Agendamento solicitado'];
+ const titles=rescheduling?['Escolha um serviço','Escolha uma nova data','Confirme o novo horário','Reagendamento solicitado']:['Escolha um serviço','Escolha uma data','Seus dados','Agendamento solicitado'];
+ $('#booking .eyebrow').textContent=rescheduling?'REAGENDAMENTO':'AGENDAMENTO';
  $('#step-title').textContent=titles[step];$('#progress').innerHTML=[0,1,2].map(i=>'<span class="'+(i<=step?'done':'')+'"></span>').join('');
- back.hidden=step===0||step===3;next.hidden=step===1;next.textContent=step===2?'Solicitar agendamento':step===3?'Concluir':'Continuar →';next.disabled=busy||(step===0&&!service);
- if(step===0)body.innerHTML=catalog.length?catalog.map(s=>'<button type="button" class="choice '+(service?.id===s.id?'selected':'')+'" data-choice="'+esc(s.id)+'"><span><b>'+esc(s.nome)+'</b><small>'+esc(s.profissional)+' · '+s.duracao_min+' min</small></span><small>'+money(s.preco)+'</small></button>').join(''):'<p class="notice">Os serviços não estão disponíveis no momento. Feche e tente novamente.</p>';
+ back.hidden=step===0||step===3;next.hidden=step===1;next.textContent=step===2?(rescheduling?'Solicitar reagendamento':'Solicitar agendamento'):step===3?'Concluir':'Continuar →';next.disabled=busy||(step===0&&!service);
+ if(step===0)body.innerHTML=catalog.length?catalog.map(s=>'<button type="button" class="choice '+(service?.id===s.id?'selected':'')+'" data-choice="'+esc(s.id)+'"><span><b>'+esc(s.nome)+'</b><small>'+esc(s.profissional)+' · '+s.duracao_min+' min</small></span><span class="price vf-service-price">'+money(s.preco)+'</span></button>').join(''):'<p class="notice">Os serviços não estão disponíveis no momento. Feche e tente novamente.</p>';
  else if(step===1)renderDateStep();
+ else if(step===2&&rescheduling){
+ body.innerHTML='<div class="summary"><b>'+esc(service.nome)+'</b><p>'+esc(service.profissional)+'</p><p>'+esc(showDate(date))+' às '+esc(time)+' · '+service.duracao_min+' min</p><p class="price vf-service-price">'+esc(money(service.preco))+'</p></div><p class="notice">A profissional deverá confirmar o novo horário. O agendamento anterior será substituído somente após salvar esta solicitação.</p><p id="book-error" role="status"></p>';
+ }
  else if(step===2){
- body.innerHTML='<div class="summary"><b>'+esc(service.nome)+'</b><p>'+esc(service.profissional)+'</p><p>'+esc(showDate(date))+' às '+esc(time)+' · '+service.duracao_min+' min</p><p>'+money(service.preco)+'</p></div><form id="customer"><label class="field">Seu nome completo<input id="customer-name" required minlength="3" maxlength="90" autocomplete="name" value="'+esc(name)+'"></label><label class="field">WhatsApp com DDD<input id="customer-phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" value="'+esc(phone)+'"></label><label class="booking-optin"><input type="checkbox" id="whatsapp-optin" required '+(optin?'checked':'')+'><span>Autorizo receber pelo WhatsApp a confirmação e as informações deste agendamento.</span></label><p class="muted">Seu horário ficará pendente até a confirmação da profissional pelo WhatsApp.</p><div id="book-error" aria-live="polite"></div></form>';
+ body.innerHTML='<div class="summary"><b>'+esc(service.nome)+'</b><p>'+esc(service.profissional)+'</p><p>'+esc(showDate(date))+' às '+esc(time)+' · '+service.duracao_min+' min</p><p class="price vf-service-price">'+money(service.preco)+'</p></div><form id="customer"><label class="field">Seu nome completo<input id="customer-name" required minlength="3" maxlength="90" autocomplete="name" value="'+esc(name)+'"></label><label class="field">WhatsApp com DDD<input id="customer-phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" value="'+esc(phone)+'"></label><label class="booking-optin"><input type="checkbox" id="whatsapp-optin" required '+(optin?'checked':'')+'><span>Autorizo receber pelo WhatsApp a confirmação e as informações deste agendamento.</span></label><p class="muted">Seu horário ficará pendente até a confirmação da profissional pelo WhatsApp.</p><div id="book-error" aria-live="polite"></div></form>';
  $('#customer').onsubmit=e=>{e.preventDefault();submitBooking()}
  }
 }
@@ -68,7 +82,8 @@ function renderSlots(err=''){
  $('#slot-message').innerHTML=slotMessage?'<p class="notice">'+esc(slotMessage)+'</p>':'';
  $('#slot-refresh').disabled=loadingSlots||refreshing;
  slotConfirm.disabled=loadingSlots||!schedule.some(x=>x.time===time&&x.status==='available');
- slotConfirm.textContent='Agendar';
+ slotConfirm.textContent=rescheduling?'Reagendar':'Agendar';
+ $('#slot-popup .eyebrow').textContent=rescheduling?'REAGENDAMENTO':'AGENDAMENTO';
  const el=$('#slots');
  if(err){el.innerHTML='<p class="notice">'+esc(err)+'</p><button type="button" class="secondary" id="retry-slots">Tentar novamente</button>';slotConfirm.disabled=true;return}
  if(loadingSlots){el.innerHTML='<p class="loading">Consultando agenda…</p>';return}
@@ -76,18 +91,18 @@ function renderSlots(err=''){
  const available=schedule.filter(x=>x.status==='available').length;
  const buttons=items=>items.map(x=>'<button type="button" class="slot-tile '+esc(x.status)+(x.time===time?' selected':'')+'" data-time="'+esc(x.time)+'" aria-label="'+esc(x.time+', '+labels[x.status])+'" aria-pressed="'+(time===x.time)+'"'+(x.status==='available'?'':' disabled')+'><b>'+esc(x.time)+'</b><small>'+esc(labels[x.status])+'</small></button>').join('');
  const morning=schedule.filter(x=>x.time<'13:00'),afternoon=schedule.filter(x=>x.time>='13:00');
- el.innerHTML='<p class="slot-count">'+(available?available+(available===1?' horário disponível':' horários disponíveis'):'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')+'<button type="button" class="secondary vf24-wait-button" id="join-wait">Entrar na lista de espera</button>'
+ el.innerHTML='<p class="slot-count">'+(available?available+(available===1?' horário disponível':' horários disponíveis'):'Nenhum horário disponível')+'</p>'+(morning.length?'<div class="slot-period">Manhã</div><div class="slot-grid">'+buttons(morning)+'</div>':'')+(afternoon.length?'<div class="slot-period">Tarde</div><div class="slot-grid">'+buttons(afternoon)+'</div>':'')+(rescheduling?'':'<button type="button" class="secondary vf24-wait-button" id="join-wait">Entrar na lista de espera</button>')
 }
 async function chooseDate(d,{keepNotice=false}={}){
  if(!inRange(d)||!isOpen(d))return;date=d;month=d.slice(0,7);time='';schedule=[];loadingSlots=true;refreshing=false;if(!keepNotice)slotMessage='';
  const token=++loadToken;drawMonth();renderSlots();if(!slotsModal.open)slotsModal.showModal();$('#slot-title').focus({preventScroll:true});$('#slot-body').scrollTop=0;
- try{const result=await api('availability',{service_id:service.id,date});if(token!==loadToken||!slotsModal.open)return;schedule=result.schedule;loadingSlots=false;renderSlots()}
+ try{const result=await availability(date);if(token!==loadToken||!slotsModal.open)return;schedule=result.schedule;loadingSlots=false;renderSlots()}
  catch(e){if(token!==loadToken||!slotsModal.open)return;loadingSlots=false;renderSlots(e.message)}
 }
 async function refreshSlots(manual=false){
  if(!slotsModal.open||loadingSlots||refreshing||!date||step!==1)return;refreshing=true;
  const token=loadToken,d=date,s=service.id;$('#slot-refresh').disabled=true;
- try{const result=await api('availability',{service_id:s,date:d});if(token!==loadToken||!slotsModal.open||date!==d||service.id!==s)return;const changed=JSON.stringify(result.schedule)!==JSON.stringify(schedule);schedule=result.schedule;if(time&&!schedule.some(x=>x.time===time&&x.status==='available')){time='';slotMessage='Este horário não está mais disponível. Escolha outro.'}if(changed||manual===true||$('#retry-slots'))renderSlots()}
+ try{const result=await availability(d);if(token!==loadToken||!slotsModal.open||date!==d||service.id!==s)return;const changed=JSON.stringify(result.schedule)!==JSON.stringify(schedule);schedule=result.schedule;if(time&&!schedule.some(x=>x.time===time&&x.status==='available')){time='';slotMessage='Este horário não está mais disponível. Escolha outro.'}if(changed||manual===true||$('#retry-slots'))renderSlots()}
  catch(e){if(manual===true&&token===loadToken){slotMessage='Não foi possível atualizar. Tente novamente.';renderSlots()}}
  finally{if(token===loadToken){refreshing=false;$('#slot-refresh').disabled=false}}
 }
@@ -97,10 +112,23 @@ $('#slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#slot-close').onclick=()=>slotsModal.close();$('#slot-refresh').onclick=()=>refreshSlots(true);
 slotsModal.addEventListener('close',()=>{if(slotsModal.open)return;++loadToken;loadingSlots=false;refreshing=false});
 slotConfirm.onclick=()=>{if(!schedule.some(x=>x.time===time&&x.status==='available'))return;slotsModal.close();step=2;draw();body.scrollTop=0};
-next.onclick=()=>{if(busy)return;if(step===0&&service){step=1;draw();body.scrollTop=0}else if(step===2)$('#customer').requestSubmit();else if(step===3)modal.close()};
+next.onclick=()=>{if(busy)return;if(step===0&&service){step=1;draw();body.scrollTop=0}else if(step===2){if(rescheduling)submitReschedule();else $('#customer').requestSubmit();}else if(step===3)modal.close()};
 function saveFields(){name=$('#customer-name')?.value||name;phone=$('#customer-phone')?.value||phone;optin=!!$('#whatsapp-optin')?.checked}
-back.onclick=()=>{if(busy)return;if(step===2){saveFields();step=1;draw();body.scrollTop=0}else if(step===1){step=0;date='';time='';schedule=[];draw();body.scrollTop=0}};
+back.onclick=()=>{if(busy)return;if(step===2){if(!rescheduling)saveFields();step=1;draw();body.scrollTop=0}else if(step===1){if(rescheduling){modal.close();return}step=0;date='';time='';schedule=[];draw();body.scrollTop=0}};
 function normalizePhone(p){let d=p.replace(/\D/g,'');if(d.startsWith('55')&&[12,13].includes(d.length))d=d.slice(2);return d}
+async function submitReschedule(){
+ if(busy||!rescheduling)return;busy=true;next.disabled=true;back.disabled=true;next.textContent='Salvando…';
+ const editing=rescheduling;
+ try{
+  await api('reschedule',{code:editing.code,date,time});step=3;busy=false;draw();
+  body.innerHTML='<div class="success"><div class="tick">✓</div><h2>Reagendamento solicitado!</h2><p>Aguarde a confirmação da profissional.</p><div class="summary"><b>'+esc(service.nome)+'</b><p>'+esc(showDate(date))+' às '+esc(time)+'</p></div></div>';
+  body.scrollTop=0;editing.onDone?.();
+ }catch(e){
+  busy=false;
+  if(e.status===409){step=1;slotMessage=e.message;draw();await chooseDate(date,{keepNotice:true})}
+  else{$('#book-error').textContent=e.message;next.disabled=false;next.textContent='Solicitar reagendamento'}
+ }finally{busy=false;back.disabled=false}
+}
 async function submitBooking(){
  if(busy)return;saveFields();name=name.trim();const digits=normalizePhone(phone);
  if(name.length<3||!/^\d{10,11}$/.test(digits)||!(/^[1-9]/.test(digits))){$('#book-error').innerHTML='<p class="notice">Informe seu nome completo e WhatsApp com DDD.</p>';return}
